@@ -9,9 +9,9 @@ see [deployment](../deployment.md).
 - Podman on a Linux host.
 - A published database-enabled Roaminal runtime image tag for the procedures
   below. Runtime image versions are independent of Helm Chart versions.
-- A `linux/amd64` host for the current image build. The Containerfile compiles
-  the backend for `linux/amd64`; it does not currently produce a native ARM64
-  backend image.
+- A `linux/amd64` or `linux/arm64` host. Published runtime images are
+  multi-arch manifest lists containing both platforms, and `podman pull`
+  selects the host's architecture automatically.
 
 ## Pull the image
 

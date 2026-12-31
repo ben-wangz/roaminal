@@ -196,6 +196,7 @@ outputs = {
     "commit_sha": head,
     "previous_tag": previous_tag,
     "image_ref": f"ghcr.io/ben-wangz/roaminal:{runtime_version}",
+    "image_repo": "ghcr.io/ben-wangz/roaminal",
 }
 for name, value in outputs.items():
     write_output(name, value)

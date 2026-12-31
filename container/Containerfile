@@ -1,6 +1,6 @@
 ARG ROAMINAL_VERSION=dev
 
-FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:85a395c77b811fa7f5b5e4aa69cd6eb4c3b80c7f1a8e34704dc0ce061e5b404e AS frontend-builder
+FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 AS frontend-builder
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci
@@ -10,13 +10,13 @@ RUN npm run build
 FROM frontend-builder AS frontend-runtime
 RUN find /src/frontend/dist -type f -name '*.map' -delete
 
-FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:85a395c77b811fa7f5b5e4aa69cd6eb4c3b80c7f1a8e34704dc0ce061e5b404e AS worker-deps
+FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 AS worker-deps
 WORKDIR /opt/roaminal/terminal-worker
 COPY terminal-worker/package.json terminal-worker/package-lock.json ./
 RUN npm ci --omit=dev
 COPY terminal-worker/src ./src
 
-FROM docker.io/library/golang:1.26.5-bookworm@sha256:db25d241820546be7b96953eea8d3e6bd15d413d59d00a75b68b74dfb5e2ecd2 AS codex-hook-builder
+FROM docker.io/library/golang:1.26.5-bookworm@sha256:53eeac89074db483fdf0ab3be1df32bf6e47562263d2d0d6baa7f26acb4957dd AS codex-hook-builder
 ARG ROAMINAL_AGENT_COMPONENT_VERSION=1
 WORKDIR /src/agents/hooks/codex
 COPY agents/hooks/codex/go.* ./
@@ -35,8 +35,9 @@ RUN set -eu; \
     done; \
     go run ./cmd/bundle-manifest -root /out/agents/hooks/codex -output /out/agents/hooks/codex/manifest.json
 
-FROM docker.io/library/golang:1.26.5-bookworm@sha256:db25d241820546be7b96953eea8d3e6bd15d413d59d00a75b68b74dfb5e2ecd2 AS backend-builder
+FROM docker.io/library/golang:1.26.5-bookworm@sha256:53eeac89074db483fdf0ab3be1df32bf6e47562263d2d0d6baa7f26acb4957dd AS backend-builder
 ARG ROAMINAL_VERSION=dev
+ARG TARGETARCH
 WORKDIR /src/backend
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential pkg-config libvips-dev \
@@ -44,9 +45,9 @@ RUN apt-get update \
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
-RUN CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w -X github.com/ben-wangz/roaminal/backend/internal/buildinfo.Version=${ROAMINAL_VERSION}" -o /out/roaminal ./cmd/roaminal
+RUN CGO_ENABLED=1 GOOS=linux GOARCH="${TARGETARCH:?TARGETARCH build arg is required}" go build -trimpath -ldflags="-s -w -X github.com/ben-wangz/roaminal/backend/internal/buildinfo.Version=${ROAMINAL_VERSION}" -o /out/roaminal ./cmd/roaminal
 
-FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:85a395c77b811fa7f5b5e4aa69cd6eb4c3b80c7f1a8e34704dc0ce061e5b404e
+FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2
 ARG ROAMINAL_VERSION=dev
 LABEL org.opencontainers.image.source="https://github.com/ben-wangz/roaminal" \
       org.opencontainers.image.licenses="MPL-2.0" \

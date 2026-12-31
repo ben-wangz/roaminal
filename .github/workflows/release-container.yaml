@@ -22,7 +22,9 @@ jobs:
       runtime_dir: ${{ steps.plan.outputs.runtime_dir }}
       runtime_version: ${{ steps.plan.outputs.runtime_version }}
       image_ref: ${{ steps.plan.outputs.image_ref }}
+      image_repo: ${{ steps.plan.outputs.image_repo }}
       commit_sha: ${{ steps.plan.outputs.commit_sha }}
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -46,24 +48,58 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: bash "$GITHUB_WORKSPACE/.github/scripts/release-plan.sh" container
 
-  publish:
+      - name: resolve-tags
+        id: tags
+        if: steps.plan.outputs.should_run == 'true'
+        env:
+          FORGEKIT_BIN: ${{ steps.forgekit.outputs.bin }}
+          RUNTIME_NAME: ${{ steps.plan.outputs.runtime_name }}
+          RUNTIME_DIR: ${{ steps.plan.outputs.runtime_dir }}
+          IMAGE_REPO: ${{ steps.plan.outputs.image_repo }}
+        run: |
+          # ForgeKit owns the semver + multi-tag scheme; read it from a dry run.
+          # (--dry-run needs no build and prints the exact tag set it would push.)
+          mkdir -p build
+          CONTAINER_REGISTRY="${IMAGE_REPO%/*}" IMAGE_NAME="${IMAGE_REPO#*/}" \
+            "$FORGEKIT_BIN" --project-root "$GITHUB_WORKSPACE" publish container build \
+              --container-dir "$RUNTIME_DIR" \
+              --module "$RUNTIME_NAME" \
+              --context "$GITHUB_WORKSPACE" \
+              --semver \
+              --multi-tag \
+              --dry-run > build/forgekit-plan.log 2>&1 || { cat build/forgekit-plan.log; exit 1; }
+          tags="$(bash "$GITHUB_WORKSPACE/.github/scripts/release-container.sh" tags-from-plan build/forgekit-plan.log)"
+          test -n "$tags"
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "release tags: ${tags}"
+
+  build:
     needs: plan
     if: needs.plan.outputs.should_run == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
     env:
-      CONTAINER_REGISTRY: ghcr.io
-      CONTAINER_REGISTRY_USERNAME: ${{ github.actor }}
-      CONTAINER_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
-      IMAGE_NAME: ${{ github.repository }}
+      IMAGE_REPO: ${{ needs.plan.outputs.image_repo }}
       RUNTIME_NAME: ${{ needs.plan.outputs.runtime_name }}
       RUNTIME_DIR: ${{ needs.plan.outputs.runtime_dir }}
       RUNTIME_VERSION: ${{ needs.plan.outputs.runtime_version }}
-      IMAGE_REF: ${{ needs.plan.outputs.image_ref }}
       COMMIT_SHA: ${{ needs.plan.outputs.commit_sha }}
+      ARCH: ${{ matrix.arch }}
+      PLATFORM: ${{ matrix.platform }}
+      REAL_PODMAN: /usr/bin/podman
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -74,13 +110,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y podman
-
-      - name: setup-node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24.13.1
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          mkdir -p build/shim
+          ln -sf "$GITHUB_WORKSPACE/.github/scripts/podman-arch-shim.sh" build/shim/podman
 
       - name: setup-forgekit
         id: forgekit
@@ -89,65 +120,138 @@ jobs:
           echo "bin=${FORGEKIT_BIN}" >> "$GITHUB_OUTPUT"
           "$FORGEKIT_BIN" --version
 
-      - name: build-frontend-sourcemaps
+      - name: login-registry
         env:
-          RELEASE_VERSION: ${{ needs.plan.outputs.runtime_version }}
-          RELEASE_COMMIT: ${{ needs.plan.outputs.commit_sha }}
+          REGISTRY_USERNAME: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npm --prefix frontend ci
-          npm --prefix frontend run build
-          sourcemap_dir=build/release-sourcemaps
-          rm -rf "$sourcemap_dir"
-          mkdir -p "$sourcemap_dir"
-          find frontend/dist -type f \( -name '*.map' -o -name '*.js' \) -exec cp --parents {} "$sourcemap_dir/" \;
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const crypto = require('node:crypto');
-          const path = require('node:path');
-          const root = 'build/release-sourcemaps/frontend/dist';
-          const files = [];
-          function walk(dir) {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) walk(full);
-              else if (entry.name.endsWith('.js') || entry.name.endsWith('.map')) {
-                files.push({ path: full.slice('build/release-sourcemaps/'.length), sha256: crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex') });
-              }
-            }
-          }
-          walk(root);
-          fs.writeFileSync('build/release-sourcemaps/manifest.json', JSON.stringify({ runtimeVersion: process.env.RELEASE_VERSION, commitSHA: process.env.RELEASE_COMMIT, files }, null, 2) + '\n');
-          NODE
+          echo "$REGISTRY_PASSWORD" | "$REAL_PODMAN" login ghcr.io \
+            --username "$REGISTRY_USERNAME" --password-stdin
 
-      - name: upload-frontend-sourcemaps
-        uses: actions/upload-artifact@v4
-        with:
-          name: roaminal-frontend-sourcemaps-${{ needs.plan.outputs.runtime_version }}
-          path: build/release-sourcemaps
-          if-no-files-found: error
-          retention-days: 90
-
-      - name: publish-container
+      - name: publish-arch-image
         env:
           FORGEKIT_BIN: ${{ steps.forgekit.outputs.bin }}
+          CONTAINER_REGISTRY: ghcr.io
+          IMAGE_NAME: ${{ needs.plan.outputs.image_repo }}
+          CONTAINER_REGISTRY_USERNAME: ${{ github.actor }}
+          CONTAINER_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
           BUILD_ARG_ROAMINAL_VERSION: ${{ needs.plan.outputs.runtime_version }}
+          ROAMINAL_SHIM_REMOTE: ${{ needs.plan.outputs.image_repo }}
+          ROAMINAL_SHIM_ARCH: ${{ matrix.arch }}
+          ROAMINAL_SHIM_PLATFORM: ${{ matrix.platform }}
+          ROAMINAL_SHIM_LOG: ${{ github.workspace }}/build/arch-shim.log
+          ROAMINAL_SHIM_PODMAN: /usr/bin/podman
         run: |
-          "$FORGEKIT_BIN" --project-root "$GITHUB_WORKSPACE" publish container build \
-            --container-dir "$RUNTIME_DIR" \
-            --module "$RUNTIME_NAME" \
-            --context "$GITHUB_WORKSPACE" \
-            --label "org.opencontainers.image.version=$RUNTIME_VERSION" \
-            --label "org.opencontainers.image.revision=$COMMIT_SHA" \
-            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
-            --label "org.opencontainers.image.licenses=MPL-2.0" \
-            --semver \
-            --multi-tag
+          # ForgeKit computes the tag set, OCI labels and ROAMINAL_VERSION build
+          # arg (unchanged); the podman shim on PATH adds --platform and
+          # rewrites the pushed registry target to <tag>-<arch>. The join job
+          # publishes the manifest list under the original ForgeKit tags.
+          PATH="$GITHUB_WORKSPACE/build/shim:$PATH" \
+            "$FORGEKIT_BIN" --project-root "$GITHUB_WORKSPACE" publish container build \
+              --container-dir "$RUNTIME_DIR" \
+              --module "$RUNTIME_NAME" \
+              --context "$GITHUB_WORKSPACE" \
+              --label "org.opencontainers.image.version=$RUNTIME_VERSION" \
+              --label "org.opencontainers.image.revision=$COMMIT_SHA" \
+              --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+              --label "org.opencontainers.image.licenses=MPL-2.0" \
+              --semver \
+              --multi-tag
+          cat build/arch-shim.log
+
+      - name: record-digest
+        run: |
+          mapfile -t refs < <(bash "$GITHUB_WORKSPACE/.github/scripts/release-container.sh" pushed-refs build/arch-shim.log)
+          test "${#refs[@]}" -ge 1 || { echo "no pushed refs recorded for ${ARCH}" >&2; exit 1; }
+          : > build/digest.txt
+          for ref in "${refs[@]}"; do
+            echo "pushed ${ref} (${PLATFORM})"
+            digest="$("$REAL_PODMAN" manifest inspect "$ref" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("digest") or d.get("Descriptor",{}).get("digest",""))')"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no manifest digest for ${ref}: ${digest}" >&2; exit 1; }
+            echo "${ARCH}=${digest}" >> build/digest.txt
+          done
+          cat build/digest.txt
+
+      - name: upload-digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.arch }}
+          path: build/digest.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [plan, build]
+    if: needs.plan.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: install-podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: download-digests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: build/digests
+
+      - name: login-registry
+        env:
+          REGISTRY_USERNAME: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$REGISTRY_PASSWORD" | podman login ghcr.io \
+            --username "$REGISTRY_USERNAME" --password-stdin
+
+      - name: create-manifest-list
+        env:
+          IMAGE_REPO: ${{ needs.plan.outputs.image_repo }}
+          TAGS: ${{ needs.plan.outputs.tags }}
+        run: |
+          printf '%s\n' "$TAGS" | tr ',' '\n' > build/tags.txt
+          entries=()
+          while IFS= read -r digest_file; do
+            entries+=("$(cat "$digest_file")")
+          done < <(ls build/digests/*/digest.txt)
+          test "${#entries[@]}" -eq 2 || { echo "expected 2 arch digests, got ${#entries[@]}" >&2; exit 1; }
+          bash "$GITHUB_WORKSPACE/.github/scripts/release-container.sh" \
+            publish-manifests "$IMAGE_REPO" build/tags.txt "${entries[@]}"
+
+      - name: verify-manifest-list
+        env:
+          IMAGE_REF: ${{ needs.plan.outputs.image_ref }}
+        run: |
+          podman manifest inspect "$IMAGE_REF" > build/manifest.json
+          python3 - build/manifest.json <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as handle:
+              data = json.load(handle)
+          if isinstance(data, list):
+              data = data[0]
+          platforms = sorted(
+              f"{m.get('platform', {}).get('os')}/{m.get('platform', {}).get('architecture')}"
+              for m in data.get("manifests", [])
+          )
+          print("manifest list platforms:", ", ".join(platforms))
+          if platforms != ["linux/amd64", "linux/arm64"]:
+              sys.exit(f"unexpected platforms: {platforms}")
+          PY
 
       - name: summarize
         run: |
           {
             echo "### Roaminal runtime image"
-            echo "- Image: \`$IMAGE_REF\`"
-            echo "- Version: \`$RUNTIME_VERSION\`"
-            echo "- Commit: \`$COMMIT_SHA\`"
+            echo "- Image: \`${{ needs.plan.outputs.image_ref }}\` (multi-arch manifest list)"
+            echo "- Platforms: \`linux/amd64\`, \`linux/arm64\`"
+            echo "- Tags: \`${{ needs.plan.outputs.tags }}\`"
+            echo "- Version: \`${{ needs.plan.outputs.runtime_version }}\`"
+            echo "- Commit: \`${{ needs.plan.outputs.commit_sha }}\`"
           } >> "$GITHUB_STEP_SUMMARY"

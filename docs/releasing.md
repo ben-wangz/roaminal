@@ -17,6 +17,14 @@ After a release-only commit passes the remote `lint` workflow, an annotated
 | `release-container` | `ghcr.io/ben-wangz/roaminal:<runtime-version>` when the runtime changed |
 | `release-chart` | `oci://ghcr.io/ben-wangz/roaminal-charts/roaminal:<chart-version>` |
 
+Release images are multi-arch OCI manifest lists covering `linux/amd64` and
+`linux/arm64`. `release-container` builds each platform on a native runner
+(`ubuntu-latest` for amd64, `ubuntu-24.04-arm` for arm64) with the same
+ForgeKit command, pushes per-arch images to `<tag>-amd64` / `<tag>-arm64`, and
+a join job publishes the manifest list under every tag in ForgeKit's
+`--semver --multi-tag` scheme. `podman pull`, `docker pull`, and Kubernetes
+resolve the platform automatically.
+
 The Chart workflow waits for the exact runtime image. Chart-only releases reuse
 the existing runtime image. No maintainer manually pushes images or Charts.
 
