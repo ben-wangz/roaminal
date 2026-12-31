@@ -1,6 +1,9 @@
 ARG ROAMINAL_VERSION=dev
 
-FROM docker.io/library/node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 AS frontend-builder
+# The frontend bundle is platform-independent; build it on the build host
+# platform so multi-platform builds on one machine (and qemu emulation of the
+# other platform) run the JS toolchain natively.
+FROM --platform=$BUILDPLATFORM docker.io/library/node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 AS frontend-builder
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 RUN npm ci
