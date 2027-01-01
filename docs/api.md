@@ -125,8 +125,9 @@ The server does not persist a directory tree. `root` returns a revision,
 `entries` lists one relative directory, and `stat`/`content` use that revision
 to detect a root change. Directory pagination snapshots are in-memory and
 short-lived. Paths are constrained below the resolved root; symlink content is
-not read through the API. `stat` uses the filename extension first and uses the
-SSH target's `file(1)` MIME result only when the extension is not recognized.
+not read through the API. `stat` uses the filename extension first, then a
+backend-side content sniff (the first 8 KiB via `net/http.DetectContentType`)
+when the extension does not classify the file, then `application/octet-stream`.
 
 Uploads use `multipart/form-data`. Send the JSON `manifest` field first, then
 one file part for each manifest entry, named by its `part` field. File parts
