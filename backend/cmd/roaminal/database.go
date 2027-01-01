@@ -57,7 +57,7 @@ func openServingDatabase(ctx context.Context, c db.Config, binding databaseBindi
 	open := db.Open
 	if binding.ID != "" {
 		open = func(ctx context.Context, c db.Config) (*db.Store, error) {
-			return binding.openExisting(ctx, c, false)
+			return binding.openServing(ctx, c)
 		}
 	}
 	if c.Driver == db.SQLite {
@@ -78,6 +78,35 @@ func openServingDatabase(ctx context.Context, c db.Config, binding databaseBindi
 		case <-ticker.C:
 		}
 	}
+}
+
+// openServing opens the database this state directory is bound to and brings
+// its schema to the current version in place. The installation identity is
+// verified before any migration runs, so a bound state directory never
+// migrates a foreign or unidentifiable database. A schema the binary does not
+// understand is refused without running any DDL.
+func (b databaseBinding) openServing(ctx context.Context, cfg db.Config) (*db.Store, error) {
+	if b.ID == "" || b.Driver != cfg.Driver {
+		return nil, errDatabaseBinding
+	}
+	store, err := db.OpenUpgradeable(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	installation, err := store.Installation(ctx)
+	if err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	if err := b.check(cfg.Driver, installation); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	if err := store.ApplyPendingMigrations(ctx); err != nil {
+		_ = store.Close()
+		return nil, err
+	}
+	return store, nil
 }
 
 func (b databaseBinding) openExisting(ctx context.Context, cfg db.Config, requireServed bool) (*db.Store, error) {

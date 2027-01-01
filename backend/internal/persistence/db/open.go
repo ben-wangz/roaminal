@@ -26,6 +26,11 @@ type Store struct {
 // ErrConnection identifies a temporary connection failure without a DSN.
 var ErrConnection = errors.New("database connection failed")
 
+// ErrSchemaUnsupported reports a database whose schema is damaged, incomplete,
+// or newer than this binary understands. It is safe to retry with a compatible
+// release; no migration was attempted.
+var ErrSchemaUnsupported = errors.New("database schema unavailable or unsupported")
+
 // Open checks connectivity and applies numbered schema migrations. It does not
 // read, remove, or import any legacy application state.
 func Open(ctx context.Context, c Config) (*Store, error) { return open(ctx, c, true) }
@@ -34,14 +39,50 @@ func Open(ctx context.Context, c Config) (*Store, error) { return open(ctx, c, t
 // Callers must verify the installation identity before making application writes.
 func OpenExisting(ctx context.Context, c Config) (*Store, error) { return open(ctx, c, false) }
 
+// OpenUpgradeable opens an initialized target only when its schema is already
+// current, or is an older supported version (version 2) that carries an
+// installation identity the caller can verify before any migration runs. The
+// caller verifies that identity and then calls ApplyPendingMigrations to
+// migrate in place. It never creates a database or file, and refuses schema v1
+// (which has no installation record) and any damaged, incomplete, or newer
+// schema.
+func OpenUpgradeable(ctx context.Context, c Config) (*Store, error) {
+	store, err := openModeWith(ctx, c, openUpgradeable)
+	if err != nil {
+		return nil, err
+	}
+	return store, nil
+}
+
+// openMode selects how open treats an existing database's schema.
+type openMode int
+
+const (
+	// openCreate creates a new database and applies every numbered migration.
+	openCreate openMode = iota
+	// openCheck refuses to touch a database whose schema is not current.
+	openCheck
+	// openUpgradeable accepts a current schema, or a supported older schema
+	// that can be migrated in place after its installation identity is verified.
+	openUpgradeable
+)
+
 func open(ctx context.Context, c Config, migrate bool) (*Store, error) {
+	mode := openCheck
+	if migrate {
+		mode = openCreate
+	}
+	return openModeWith(ctx, c, mode)
+}
+
+func openModeWith(ctx context.Context, c Config, mode openMode) (*Store, error) {
 	if err := c.Validate(); err != nil {
 		return nil, err
 	}
 	var dialector gorm.Dialector
 	switch c.Driver {
 	case SQLite:
-		if err := prepareSQLiteFile(c.SQLitePath, migrate); err != nil {
+		if err := prepareSQLiteFile(c.SQLitePath, mode == openCreate); err != nil {
 			return nil, err
 		}
 		// New SQLite files default to DELETE. Don't set a persistent journal
@@ -86,10 +127,13 @@ func open(ctx context.Context, c Config, migrate bool) (*Store, error) {
 		_ = sqlDB.Close()
 		return nil, ErrConnection
 	}
-	if migrate {
+	switch mode {
+	case openCreate:
 		err = store.migrate(check)
-	} else {
+	case openCheck:
 		err = checkSchema(gdb.WithContext(check))
+	case openUpgradeable:
+		err = verifyUpgradeableSchema(gdb.WithContext(check))
 	}
 	if err != nil {
 		_ = sqlDB.Close()

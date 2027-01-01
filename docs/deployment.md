@@ -120,6 +120,13 @@ storage that does not respond to cancellation can delay process exit.
 
 ## Cut over from legacy files
 
+A bound database on a supported older schema (version 2, including
+pre-codex-removal notification preferences) is migrated in place at startup:
+the bound state directory verifies the installation identity first, then
+applies pending numbered migrations. A newer, damaged, or unknown schema
+(schema v1 predates the installation record and is refused for a bound
+database) is refused before any write.
+
 1. Stop the old runtime before upgrading. Back up the whole legacy
    `$HOME/.roaminal`, workspace, and native SSH sources (including Includes).
    Mount a coherent, read-only copy of `.roaminal` at `/mnt/legacy/state` and

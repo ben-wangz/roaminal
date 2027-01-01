@@ -65,9 +65,19 @@ func (s *Store) migrate(ctx context.Context) error {
 		err = migrate()
 	}
 	if err != nil {
-		return errors.New("database schema unavailable or unsupported")
+		return ErrSchemaUnsupported
 	}
 	return nil
+}
+
+// ApplyPendingMigrations brings a database accepted by OpenUpgradeable to the
+// current schema version by running the shared numbered migration path in
+// place. It is a no-op when the schema is already current. Callers must have
+// verified the installation identity of the bound database first; this method
+// never creates a database or a schema_migrations table, and a database without
+// an installation identity (schema v1) is left untouched.
+func (s *Store) ApplyPendingMigrations(ctx context.Context) error {
+	return s.migrate(ctx)
 }
 
 func migrateSchema(tx *gorm.DB) error {
@@ -179,16 +189,39 @@ func migrateApplicationTables(tx *gorm.DB) error {
 // drops them when present and leaves existing rows untouched. It is
 // idempotent: a fresh database, or one already migrated by hand, simply
 // advances the version.
+//
+// Column existence is read from the SQLite catalog directly: GORM's SQLite
+// migrator resolves a field name that is no longer a struct field as a raw
+// column name, which it does not match against snake_case identifiers.
 func migrateNotificationPreferences(tx *gorm.DB) error {
-	m := tx.Migrator()
 	for _, column := range legacyNotificationPreferenceColumns {
-		if m.HasColumn(&notificationPreferenceRow{}, column) {
-			if err := m.DropColumn(&notificationPreferenceRow{}, column); err != nil {
+		exists, err := hasLegacyPreferenceColumn(tx, column)
+		if err != nil {
+			return err
+		}
+		if exists {
+			if err := tx.Exec("ALTER TABLE notification_preferences DROP COLUMN " + column).Error; err != nil {
 				return err
 			}
 		}
 	}
 	return recordSchemaVersion(tx, 3)
+}
+
+func hasLegacyPreferenceColumn(tx *gorm.DB, column string) (bool, error) {
+	if tx.Dialector.Name() != "sqlite" {
+		return tx.Migrator().HasColumn(&notificationPreferenceRow{}, column), nil
+	}
+	var columns []struct{ Name string }
+	if err := tx.Raw("SELECT name FROM pragma_table_info('notification_preferences')").Scan(&columns).Error; err != nil {
+		return false, err
+	}
+	for _, existing := range columns {
+		if existing.Name == column {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // legacyNotificationPreferenceColumns are the removed agent progress flags

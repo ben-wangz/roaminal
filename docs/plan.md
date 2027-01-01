@@ -1,6 +1,6 @@
 # Milestone M3 plan — live full-feature QA pass
 
-Status: increment 2 backend done (P1-1+P2-3 fixed); increment 3 frontend done (P3-5+P3-6 fixed); increment 4 backend done (P1-2 + P2-4 backend fixed).
+Status: increment 2 backend done (P1-1+P2-3 fixed); increment 3 frontend done (P3-5+P3-6 fixed); increment 4 backend done (P1-2 + P2-4 backend fixed; deployed serving open now migrates a bound legacy-schema database in place after verifying its installation identity).
 Next: P2-4 frontend, then reviewer re-test + sign-off.
 Approved by ben.wangz 2027-01-01 ("让reviewer 真实测试全功能，发现问题就修复问题" + "记得使用定时任务推进").
 

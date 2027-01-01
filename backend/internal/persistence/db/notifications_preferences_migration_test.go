@@ -91,10 +91,9 @@ func assertLegacyPreferenceMigration(t *testing.T, s *Store, stored domain.Notif
 		t.Fatalf("preferences after migration = %+v, err = %v", values, err)
 	}
 	// The removed agent columns are gone and the schema version advanced.
-	m := s.DB.Migrator()
 	for _, column := range legacyNotificationPreferenceColumns {
-		if m.HasColumn(&notificationPreferenceRow{}, column) {
-			t.Fatalf("legacy column %q survived migration", column)
+		if exists, err := hasLegacyPreferenceColumn(s.DB, column); err != nil || exists {
+			t.Fatalf("legacy column %q survived migration: exists=%t err=%v", column, exists, err)
 		}
 	}
 	version, err := installedSchemaVersion(s.DB)
@@ -170,10 +169,9 @@ func TestPostgresLegacyNotificationPreferenceSchemaMigrates(t *testing.T) {
 
 func TestSQLiteNotificationPreferenceMigrationIsNoOpOnModernSchema(t *testing.T) {
 	s, _ := sqliteStore(t)
-	m := s.DB.Migrator()
 	for _, column := range legacyNotificationPreferenceColumns {
-		if m.HasColumn(&notificationPreferenceRow{}, column) {
-			t.Fatalf("fresh schema unexpectedly has legacy column %q", column)
+		if exists, err := hasLegacyPreferenceColumn(s.DB, column); err != nil || exists {
+			t.Fatalf("fresh schema legacy column %q: exists=%t err=%v", column, exists, err)
 		}
 	}
 	// A manual re-run of the migration step (partial hand-migration: version
