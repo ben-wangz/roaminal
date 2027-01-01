@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuthState } from '../auth/auth-storage';
 import { notificationPreferenceKey, saveNotificationPreference, type NotificationPreference } from '../status/notification-api';
-import { notificationPreferencesSnapshot, hasLoadedNotificationPreferences, synchronizeNotificationPreferences } from '../status/notification-service';
+import { notificationPreferencesSnapshot, hasLoadedNotificationPreferences, synchronizeNotificationPreferences, updateNotificationPreference } from '../status/notification-service';
 
 export type NotificationPreferenceTarget = Pick<NotificationPreference, 'connectionDefinitionId' | 'tmuxSessionName'>;
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
+
+// Every mounted useNotificationPreferences caller subscribes here so a
+// toggle in one surface (message center popover or Settings) updates the
+// other surface immediately, without a reload.
+const preferenceListeners = new Set<() => void>();
+
+function notifyPreferenceListeners(): void {
+  for (const listener of preferenceListeners) listener();
+}
+
+function replacePreference(items: NotificationPreference[], key: string, next: NotificationPreference): NotificationPreference[] {
+  return [...items.filter((item) => notificationPreferenceKey(item.connectionDefinitionId, item.tmuxSessionName) !== key), next];
+}
 
 export function preferenceKey(target: NotificationPreferenceTarget): string {
   return notificationPreferenceKey(target.connectionDefinitionId, target.tmuxSessionName);
@@ -46,6 +59,12 @@ export function useNotificationPreferences({ auth, active = true, onToast }: { a
     return () => { mounted = false; };
   }, [active, auth]);
 
+  useEffect(() => {
+    const listener = () => setPreferences(notificationPreferencesSnapshot());
+    preferenceListeners.add(listener);
+    return () => { preferenceListeners.delete(listener); };
+  }, []);
+
   const updatePreference = useCallback(async (current: NotificationPreferenceTarget, update: Partial<NotificationPreference>) => {
     if (!auth) return undefined;
     const key = preferenceKey(current);
@@ -53,13 +72,17 @@ export function useNotificationPreferences({ auth, active = true, onToast }: { a
     const previous = preferencesRef.current.find((item) => preferenceKey(item) === key) || { ...current, enabled: false };
     const next = { ...previous, ...update };
     setBusyKeys((items) => new Set(items).add(key));
-    setPreferences((items) => [...items.filter((item) => preferenceKey(item) !== key), next]);
+    setPreferences((items) => replacePreference(items, key, next));
     try {
       const saved = await saveNotificationPreference(auth, next);
-      setPreferences((items) => [...items.filter((item) => preferenceKey(item) !== key), saved]);
+      // Write through to the shared module cache before broadcasting, so the
+      // popover, Settings and any later-mounted surface read the saved value.
+      updateNotificationPreference(saved);
+      setPreferences((items) => replacePreference(items, key, saved));
+      notifyPreferenceListeners();
       return saved;
     } catch (error) {
-      setPreferences((items) => [...items.filter((item) => preferenceKey(item) !== key), previous]);
+      setPreferences((items) => replacePreference(items, key, previous));
       onToastRef.current?.((error as Error).message, 'error');
       return undefined;
     } finally {
