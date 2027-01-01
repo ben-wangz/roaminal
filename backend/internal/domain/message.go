@@ -34,10 +34,13 @@ const (
 // Records persisted by earlier releases may carry additional agent fields;
 // decoding keeps unknown fields so existing history remains valid.
 type MessageDraft struct {
-	MessageID               string    `json:"messageId"`
-	IdempotencyKey          string    `json:"idempotencyKey"`
-	Kind                    string    `json:"kind"`
-	Severity                string    `json:"severity"`
+	MessageID      string `json:"messageId"`
+	IdempotencyKey string `json:"idempotencyKey"`
+	Kind           string `json:"kind"`
+	Severity       string `json:"severity"`
+	// Detail is an optional, presentation-safe reason shown after the
+	// kind's default text (for example a startup failure's exit status).
+	Detail                  string    `json:"detail,omitempty"`
 	OccurredAt              time.Time `json:"occurredAt"`
 	ReceivedAt              time.Time `json:"receivedAt"`
 	FallbackLabel           string    `json:"fallbackLabel"`
@@ -64,6 +67,14 @@ type MessageRecord struct {
 // Text is the presentation text shown for a message. Agent progress
 // messages recorded by earlier releases stay readable in message history.
 func (r MessageRecord) Text() string {
+	text := r.baseText()
+	if r.Detail != "" {
+		return text + ": " + r.Detail
+	}
+	return text
+}
+
+func (r MessageRecord) baseText() string {
 	switch r.Kind {
 	case "agent_reporting_ready":
 		return "Codex reporting connected"

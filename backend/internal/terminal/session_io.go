@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"unicode/utf8"
 
+	"github.com/ben-wangz/roaminal/backend/internal/domain"
 	"github.com/ben-wangz/roaminal/backend/internal/ports"
 )
 
@@ -57,7 +58,18 @@ func (s *Session) waitLoop() {
 		s.meta.ExitSignal = &value
 	}
 	s.meta.UpdatedAt = s.manager.now().UTC()
-	id, ephemeral := s.meta.ID, s.ephemeral
+	id, ephemeral, failure := s.meta.ID, s.ephemeral, ""
+	if ephemeral {
+		// A pending launch that exits without ever being promoted is a
+		// startup failure, not a routine close: the process is the SSH client
+		// carrying the remote tmux preflight, and its non-zero exit or signal
+		// means the launch never became a connection instance. Record the
+		// reason so the lifecycle notice says why it failed.
+		failure = startupFailureReason(&s.meta, status)
+		if s.exitOutcome == "" {
+			s.exitOutcome = exitOutcomeUnexpected
+		}
+	}
 	s.broadcastMessageLocked(terminatedStreamMessage(s.exitStatus))
 	onExit := s.takeExitHookLocked()
 	s.mu.Unlock()
@@ -73,12 +85,38 @@ func (s *Session) waitLoop() {
 		onExit(ctx, *status)
 	}
 	if ephemeral {
+		if failure != "" {
+			s.manager.recordStartupFailure(ctx, s, failure)
+		}
 		s.manager.finishEphemeral(ctx, s)
 		return
 	}
 	if err := s.manager.retireSession(ctx, s); err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintf(os.Stderr, "Roaminal connection instance %s cleanup warning: %v\n", id, err)
 	}
+}
+
+// startupFailureReason describes why a pending launch exited without being
+// promoted. The exit status is the primary reason; a signal names the signal.
+func startupFailureReason(meta *domain.ConnectionInstanceMeta, status *ExitStatus) string {
+	if detail := exitReason(status); detail != "" {
+		return "session failed to start: " + detail
+	}
+	return ""
+}
+
+// exitReason renders a process exit as "exit status N" or "signal N".
+func exitReason(status *ExitStatus) string {
+	if status == nil {
+		return ""
+	}
+	if status.Signal != nil {
+		return fmt.Sprintf("signal %d", *status.Signal)
+	}
+	if status.ExitCode != nil {
+		return fmt.Sprintf("exit status %d", *status.ExitCode)
+	}
+	return ""
 }
 
 func (s *Session) takeExitHookLocked() ports.TerminalExitHook {

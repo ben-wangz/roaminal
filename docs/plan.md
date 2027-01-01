@@ -1,7 +1,7 @@
 # Milestone M3 plan — live full-feature QA pass
 
-Status: increment 2 backend done (P1-1+P2-3 fixed); increment 3 frontend done (P3-5+P3-6 fixed).
-Next: backend P1-2 migration, then P2-4 (backend+frontend), then reviewer re-test + sign-off.
+Status: increment 2 backend done (P1-1+P2-3 fixed); increment 3 frontend done (P3-5+P3-6 fixed); increment 4 backend done (P1-2 + P2-4 backend fixed).
+Next: P2-4 frontend, then reviewer re-test + sign-off.
 Approved by ben.wangz 2027-01-01 ("让reviewer 真实测试全功能，发现问题就修复问题" + "记得使用定时任务推进").
 
 Increment 1 result (reviewer live test, 2027-01-02): PASSED features — auth incl. TOTP, UI/empty

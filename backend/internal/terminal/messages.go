@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"context"
 	"fmt"
 	"log"
 
@@ -43,6 +44,28 @@ func (m *Manager) recordRetirement(session *Session, meta domain.ConnectionInsta
 		return
 	}
 	_, _ = m.appendLifecycleMessage(meta, domain.MessageKindTerminalRetirement, retirementKey(meta))
+}
+
+// recordStartupFailure appends the durable retirement notice for a pending
+// launch (a tmux connection preflight) that exited before it was ever
+// promoted. Such a launch has no persisted connection instance, so it never
+// reaches retireSession/recordRetirement; without this the failure would be
+// silent. The notice reuses the retirement kind and idempotency key so the
+// message center renders it like any other abnormal end, and the exit reason
+// is included so the cause is visible.
+func (m *Manager) recordStartupFailure(_ context.Context, session *Session, reason string) {
+	if !session.claimLifecycleNotice() {
+		return
+	}
+	meta := session.metaSnapshot()
+	_, _ = m.appendLifecycleMessageWithDetail(meta, domain.MessageKindTerminalRetirement, retirementKey(meta), reason)
+}
+
+// metaSnapshot returns the session metadata under the session lock.
+func (s *Session) metaSnapshot() domain.ConnectionInstanceMeta {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.meta
 }
 
 // retirementKey deduplicates retried retirement attempts for one instance.
@@ -89,6 +112,10 @@ func (m *Manager) RecordTransportLost(id, ownerID string) bool {
 }
 
 func (m *Manager) appendLifecycleMessage(meta domain.ConnectionInstanceMeta, kind, key string) (bool, bool) {
+	return m.appendLifecycleMessageWithDetail(meta, kind, key, "")
+}
+
+func (m *Manager) appendLifecycleMessageWithDetail(meta domain.ConnectionInstanceMeta, kind, key, detail string) (bool, bool) {
 	if m.messageSink == nil {
 		return false, false
 	}
@@ -97,6 +124,7 @@ func (m *Manager) appendLifecycleMessage(meta domain.ConnectionInstanceMeta, kin
 		IdempotencyKey:        key,
 		Kind:                  kind,
 		Severity:              "info",
+		Detail:                detail,
 		OccurredAt:            occurred,
 		ReceivedAt:            occurred,
 		FallbackLabel:         lifecycleFallbackLabel(meta),

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+	"unicode/utf8"
 
 	"github.com/ben-wangz/roaminal/backend/internal/domain"
 )
@@ -132,6 +133,9 @@ func ValidateMessageDraft(draft domain.MessageDraft) error {
 	if draft.ConnectionLabel != "" && !domain.IsSafeConnectionLabel(draft.ConnectionLabel) {
 		return errors.New("message connection label is invalid")
 	}
+	if !validMessageDetail(draft.Detail) {
+		return errors.New("message detail is invalid")
+	}
 	if draft.Kind == "" || draft.Severity == "" {
 		return errors.New("unsupported message kind")
 	}
@@ -149,6 +153,22 @@ func ValidateMessageDraft(draft domain.MessageDraft) error {
 		seenInstances[id] = struct{}{}
 	}
 	return nil
+}
+
+// validMessageDetail accepts a short, printable reason shown after the
+// message's default text. Control characters and oversized values are
+// rejected so a notice detail can never smuggle terminal control sequences
+// or unbounded text into presentation or storage.
+func validMessageDetail(value string) bool {
+	if len([]byte(value)) > 512 || !utf8.ValidString(value) {
+		return false
+	}
+	for _, character := range value {
+		if character < 0x20 && character != '\t' || character == 0x7f {
+			return false
+		}
+	}
+	return true
 }
 
 func pruneMessageFile(file *messageFile, now time.Time) bool {

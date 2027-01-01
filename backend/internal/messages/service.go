@@ -31,6 +31,7 @@ type Item struct {
 	Kind                    string    `json:"kind"`
 	Severity                string    `json:"severity"`
 	Text                    string    `json:"text"`
+	Detail                  string    `json:"detail,omitempty"`
 	OccurredAt              time.Time `json:"occurredAt"`
 	ReceivedAt              time.Time `json:"receivedAt"`
 	ConnectionInstanceIDs   []string  `json:"connectionInstanceIds"`
@@ -131,7 +132,7 @@ func (s *Service) State() (State, error) {
 func item(record domain.MessageRecord, readThrough uint64) Item {
 	return Item{
 		MessageID: record.MessageID, Sequence: record.Sequence, Kind: record.Kind, Severity: record.Severity,
-		Text: record.Text(), OccurredAt: record.OccurredAt, ReceivedAt: record.ReceivedAt,
+		Text: record.Text(), Detail: record.Detail, OccurredAt: record.OccurredAt, ReceivedAt: record.ReceivedAt,
 		ConnectionInstanceIDs: append([]string{}, record.ConnectionInstanceIDs...), FallbackLabel: record.FallbackLabel, ConnectionLabel: record.ConnectionLabel,
 		ConnectionDefinitionIDs: append([]string{}, record.ConnectionDefinitionIDs...),
 		TmuxSessionName:         record.TmuxSessionName,

@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const schemaVersion = 2
+const schemaVersion = 3
 
 type schemaMigration struct {
 	Version   int       `gorm:"primaryKey;autoIncrement:false"`
@@ -98,6 +98,12 @@ func migrateSchema(tx *gorm.DB) error {
 		if err := migrateApplicationTables(tx); err != nil {
 			return err
 		}
+		version = 2
+	}
+	if version == 2 {
+		if err := migrateNotificationPreferences(tx); err != nil {
+			return err
+		}
 	}
 	return checkApplicationSchema(tx)
 }
@@ -164,6 +170,30 @@ func migrateApplicationTables(tx *gorm.DB) error {
 	}
 	return recordSchemaVersion(tx, 2)
 }
+
+// migrateNotificationPreferences (schema 2 -> 3) drops the legacy agent
+// progress columns from notification_preferences. Releases before the agent
+// hook removal wrote running_to_relax and running_to_error as NOT NULL with
+// no default and then stopped mapping them; every later insert failed its
+// NOT NULL constraint. The columns carry dead data only, so the migration
+// drops them when present and leaves existing rows untouched. It is
+// idempotent: a fresh database, or one already migrated by hand, simply
+// advances the version.
+func migrateNotificationPreferences(tx *gorm.DB) error {
+	m := tx.Migrator()
+	for _, column := range legacyNotificationPreferenceColumns {
+		if m.HasColumn(&notificationPreferenceRow{}, column) {
+			if err := m.DropColumn(&notificationPreferenceRow{}, column); err != nil {
+				return err
+			}
+		}
+	}
+	return recordSchemaVersion(tx, 3)
+}
+
+// legacyNotificationPreferenceColumns are the removed agent progress flags
+// that legacy notification_preferences tables still declare as NOT NULL.
+var legacyNotificationPreferenceColumns = []string{"running_to_relax", "running_to_error"}
 
 func recordSchemaVersion(tx *gorm.DB, version int) error {
 	return tx.Create(&schemaMigration{Version: version, AppliedAt: time.Now().UTC()}).Error
