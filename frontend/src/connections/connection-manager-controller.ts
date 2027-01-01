@@ -8,10 +8,12 @@ import type { AuthSessionSummary } from '../auth/auth-session-ui';
 import {
   loadDefinitions,
   loadKeys,
+  type ConnectionDefinition,
   type DefinitionCollection,
   type GenerationRequest,
   type SSHKey,
 } from './connection-api';
+import type { DuplicateTarget } from './connection-manager-dialogs';
 import {
   emptyDraft,
   type ConnectionDraft,
@@ -70,6 +72,8 @@ export function useConnectionManagerController({
   const [draft, setDraft] = useState<ConnectionDraft>(emptyDraft);
   const [appearanceDraft, setAppearanceDraft] = useState(appearance);
   const [generation, setGeneration] = useState<GenerationRequest | null>(null);
+  const [duplicateTarget, setDuplicateTarget] = useState<DuplicateTarget | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ConnectionDefinition | null>(null);
   const settingsPage = useRef<HTMLElement>(null);
   const settingsContent = useRef<HTMLDivElement>(null);
   const sectionHeading = useRef<HTMLHeadingElement>(null);
@@ -163,6 +167,8 @@ export function useConnectionManagerController({
     editor,
     draft,
     generation,
+    duplicateTarget,
+    deleteTarget,
     onGenerated,
     onToast,
     setDefinitions,
@@ -171,6 +177,8 @@ export function useConnectionManagerController({
     setEditor,
     setDraft,
     setGeneration,
+    setDuplicateTarget,
+    setDeleteTarget,
     setEditorError,
     setDefinitionMutationBusy,
     setKeyMutationBusy,
@@ -192,6 +200,10 @@ export function useConnectionManagerController({
     editor,
     generation,
     setGeneration,
+    duplicateTarget,
+    setDuplicateTarget,
+    deleteTarget,
+    setDeleteTarget,
     settingsPage,
     settingsContent,
     sectionHeading,

@@ -5,6 +5,7 @@ import {
   type ConnectionDraft,
   type ConnectionEditor,
 } from './connection-definition-model';
+import type { DuplicateTarget } from './connection-manager-dialogs';
 import {
   createDefinition,
   deleteDefinition,
@@ -27,6 +28,8 @@ type Params = {
   editor: ConnectionEditor;
   draft: ConnectionDraft;
   generation: GenerationRequest | null;
+  duplicateTarget: DuplicateTarget | null;
+  deleteTarget: ConnectionDefinition | null;
   onGenerated: (instance: ConnectionInstanceSummary) => Promise<void>;
   onToast: (message: string, kind?: ToastKind) => void;
   setDefinitions: Dispatch<SetStateAction<DefinitionCollection | null>>;
@@ -35,6 +38,8 @@ type Params = {
   setEditor: Dispatch<SetStateAction<ConnectionEditor>>;
   setDraft: Dispatch<SetStateAction<ConnectionDraft>>;
   setGeneration: Dispatch<SetStateAction<GenerationRequest | null>>;
+  setDuplicateTarget: Dispatch<SetStateAction<DuplicateTarget | null>>;
+  setDeleteTarget: Dispatch<SetStateAction<ConnectionDefinition | null>>;
   setEditorError: Dispatch<SetStateAction<string>>;
   setDefinitionMutationBusy: Dispatch<SetStateAction<boolean>>;
   setKeyMutationBusy: Dispatch<SetStateAction<boolean>>;
@@ -47,6 +52,8 @@ export function useConnectionManagerActions({
   editor,
   draft,
   generation,
+  duplicateTarget,
+  deleteTarget,
   onGenerated,
   onToast,
   setDefinitions,
@@ -55,6 +62,8 @@ export function useConnectionManagerActions({
   setEditor,
   setDraft,
   setGeneration,
+  setDuplicateTarget,
+  setDeleteTarget,
   setEditorError,
   setDefinitionMutationBusy,
   setKeyMutationBusy,
@@ -117,30 +126,44 @@ export function useConnectionManagerActions({
     }
   }
 
-  async function copyDefinition(definition: ConnectionDefinition) {
+  function copyDefinition(definition: ConnectionDefinition) {
     if (!etag || !definition.hostAlias) return;
-    const alias = window.prompt('New connection name', `${definition.hostAlias}-copy`);
-    if (!alias) return;
+    setDuplicateTarget({ definition });
+  }
+
+  async function confirmCopyDefinition(name: string): Promise<string> {
+    const target = duplicateTarget;
+    if (!target || !etag) return 'The connection source is unavailable; refresh before duplicating.';
     setDefinitionMutationBusy(true);
     try {
-      const result = await duplicateDefinition(definition.connectionDefinitionId, alias.trim(), etag);
+      const result = await duplicateDefinition(target.definition.connectionDefinitionId, name.trim(), etag);
       setDefinitions(result.data);
       setETag(result.etag);
+      setDuplicateTarget(null);
+      return '';
     } catch (error) {
-      onToast((error as Error).message, 'error');
+      return (error as Error).message;
     } finally {
       setDefinitionMutationBusy(false);
     }
   }
 
-  async function removeDefinition(definition: ConnectionDefinition) {
-    if (!etag || !definition.hostAlias || !window.confirm(`Delete connection ${definition.hostAlias}?`)) return;
+  function removeDefinition(definition: ConnectionDefinition) {
+    if (!etag || !definition.hostAlias) return;
+    setDeleteTarget(definition);
+  }
+
+  async function confirmRemoveDefinition() {
+    const target = deleteTarget;
+    if (!target || !etag) return;
     setDefinitionMutationBusy(true);
     try {
-      const result = await deleteDefinition(definition.connectionDefinitionId, etag);
+      const result = await deleteDefinition(target.connectionDefinitionId, etag);
       setDefinitions(result.data);
       setETag(result.etag);
+      setDeleteTarget(null);
     } catch (error) {
+      setDeleteTarget(null);
       onToast((error as Error).message, 'error');
     } finally {
       setDefinitionMutationBusy(false);
@@ -182,5 +205,16 @@ export function useConnectionManagerActions({
     }
   }
 
-  return { beginEditor, updateDraft, beginGeneration, saveDefinition, copyDefinition, removeDefinition, startGeneration, removeKey };
+  return {
+    beginEditor,
+    updateDraft,
+    beginGeneration,
+    saveDefinition,
+    copyDefinition,
+    confirmCopyDefinition,
+    removeDefinition,
+    confirmRemoveDefinition,
+    startGeneration,
+    removeKey,
+  };
 }

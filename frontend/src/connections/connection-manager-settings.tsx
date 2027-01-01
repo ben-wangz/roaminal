@@ -5,6 +5,7 @@ import { InterfaceSettings } from '../settings/interface-settings';
 import { NotificationSettings } from '../settings/notification-settings';
 import { SETTINGS_SECTIONS, type SettingsSection } from '../settings/settings-model';
 import { ConnectionDefinitionEditor } from './connection-definition-editor';
+import { DeleteConnectionDialog, DuplicateConnectionDialog } from './connection-manager-dialogs';
 import type { ConnectionManagerController, ConnectionManagerProps } from './connection-manager-controller';
 import { ConnectionDefinitionRow, LocalConnectionRow, SourceBand } from './connection-manager-rows';
 import { SSHKeyGenerationDialog } from './ssh-key-generation-dialog';
@@ -81,6 +82,10 @@ export function SettingsPage({
     draft,
     generation,
     setGeneration,
+    duplicateTarget,
+    setDuplicateTarget,
+    deleteTarget,
+    setDeleteTarget,
     settingsPage,
     settingsContent,
     sectionHeading,
@@ -98,7 +103,9 @@ export function SettingsPage({
     beginGeneration,
     saveDefinition,
     copyDefinition,
+    confirmCopyDefinition,
     removeDefinition,
+    confirmRemoveDefinition,
     startGeneration,
     removeKey,
     setEditor,
@@ -257,6 +264,24 @@ export function SettingsPage({
           onSave={(event) => void saveDefinition(event)}
           onRefresh={() => void refreshSources()}
           onClose={() => setEditor(null)}
+        />
+      )}
+      {duplicateTarget && (
+        <DuplicateConnectionDialog
+          definition={duplicateTarget.definition}
+          existingAliases={(definitions?.definitions || [])
+            .filter((definition) => definition.type === 'ssh' && Boolean(definition.hostAlias))
+            .map((definition) => definition.hostAlias as string)}
+          onConfirm={confirmCopyDefinition}
+          onClose={() => setDuplicateTarget(null)}
+        />
+      )}
+      {deleteTarget && (
+        <DeleteConnectionDialog
+          definition={deleteTarget}
+          busy={definitionBusy}
+          onConfirm={confirmRemoveDefinition}
+          onClose={() => setDeleteTarget(null)}
         />
       )}
       {generation && (

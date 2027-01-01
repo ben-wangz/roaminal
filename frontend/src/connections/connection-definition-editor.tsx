@@ -20,8 +20,8 @@ export function ConnectionDefinitionEditor({ editor, draft, keys, busy, optionsA
   const set = (key: keyof ConnectionDraft, value: string) => onDraft({ ...draft, [key]: value });
   return (
     <Modal onClose={onClose}>
-      <form className="connection-editor" onSubmit={onSave}>
-        <header>
+      <form className="connection-editor connection-editor-dialog" onSubmit={onSave}>
+        <header className="connection-editor-header">
           <div>
             <p className="eyebrow">STRUCTURED SSH CONFIG</p>
             <h2>{editor.mode === 'create' ? 'New connection' : 'Edit ' + (editor.definition?.hostAlias || '')}</h2>
@@ -30,44 +30,45 @@ export function ConnectionDefinitionEditor({ editor, draft, keys, busy, optionsA
             <X size={17} aria-hidden="true" />
           </button>
         </header>
-        <label>
-          Connection name
-          <input
-            id="connection-name"
-            name="hostAlias"
-            required
-            pattern={'[A-Za-z0-9][\\-A-Za-z0-9._]{0,254}'}
-            value={draft.hostAlias}
-            onChange={(event) => set('hostAlias', event.target.value)}
-          />
-        </label>
-        <label>
-          HostName
-          <input
-            id="connection-host-name"
-            name="hostName"
-            value={draft.hostName}
-            onChange={(event) => set('hostName', event.target.value)}
-            placeholder="destination hostname"
-          />
-        </label>
-        <div className="form-grid">
+        <div className="connection-editor-body">
           <label>
-            User
-            <input id="connection-user" name="user" value={draft.user} onChange={(event) => set('user', event.target.value)} />
-          </label>
-          <label>
-            Port
+            Connection name
             <input
-              id="connection-port"
-              name="port"
-              type="number"
-              min="1"
-              max="65535"
-              value={draft.port}
-              onChange={(event) => set('port', event.target.value)}
+              id="connection-name"
+              name="hostAlias"
+              required
+              pattern={'[A-Za-z0-9][\\-A-Za-z0-9._]{0,254}'}
+              value={draft.hostAlias}
+              onChange={(event) => set('hostAlias', event.target.value)}
             />
           </label>
+          <label>
+            HostName
+            <input
+              id="connection-host-name"
+              name="hostName"
+              value={draft.hostName}
+              onChange={(event) => set('hostName', event.target.value)}
+              placeholder="destination hostname"
+            />
+          </label>
+          <div className="form-grid">
+            <label>
+              User
+              <input id="connection-user" name="user" value={draft.user} onChange={(event) => set('user', event.target.value)} />
+            </label>
+            <label>
+              Port
+              <input
+                id="connection-port"
+                name="port"
+                type="number"
+                min="1"
+                max="65535"
+                value={draft.port}
+                onChange={(event) => set('port', event.target.value)}
+              />
+            </label>
         </div>
         <fieldset className="identity-fieldset">
           <legend>Identity files</legend>
@@ -195,7 +196,8 @@ export function ConnectionDefinitionEditor({ editor, draft, keys, busy, optionsA
             {onRefresh && <button className="text-button" type="button" onClick={onRefresh} disabled={busy}>Refresh and retry</button>}
           </div>
         )}
-        <footer>
+        </div>
+        <footer className="connection-editor-footer">
           <button className="text-button" type="button" onClick={onClose}>
             Cancel
           </button>

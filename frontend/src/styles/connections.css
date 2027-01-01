@@ -117,3 +117,51 @@
   .key-table-row > span:nth-child(2), .key-table-row > code, .key-table-row > span:nth-child(4) { grid-column: 1; }
   .key-table-row > span:last-child { grid-column: 2; grid-row: 1 / span 3; }
 }
+
+/* Connection editor and settings dialogs are viewport-bounded: the body scrolls
+   inside the modal panel and the action row stays visible at 720px height. */
+.connection-editor-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+  max-height: calc(var(--roaminal-viewport-height, 100dvh) - 40px);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.connection-editor-header { flex: 0 0 auto; padding: 16px 20px 12px; border-bottom: 1px solid var(--border-soft); }
+.connection-editor-body {
+  display: grid;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 20px;
+  overscroll-behavior: contain;
+}
+.connection-editor-body > label,
+.connection-editor-body > .form-grid,
+.connection-editor-body > .identity-fieldset,
+.connection-editor-body > .advanced-options,
+.connection-editor-body > .risk-warning,
+.connection-editor-body > .connection-editor-error { display: grid; gap: 5px; }
+.connection-editor-body .form-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+.connection-editor-body .form-grid > label { display: grid; gap: 5px; }
+.connection-editor-body .identity-options { padding: 8px; }
+.connection-editor-body .identity-options label { display: flex; align-items: center; gap: 5px; }
+.connection-editor-body .advanced-options { display: block; }
+.connection-editor-body .advanced-options[open] { display: grid; gap: 10px; }
+.connection-editor-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--base1);
+}
+.connection-editor-footer > .primary,
+.connection-editor-footer > .text-button { min-height: 38px; }
+.modal-panel > .connection-editor-dialog { width: min(560px, calc(100vw - 40px)); }
+.modal-panel > .connection-name-dialog { width: min(420px, calc(100vw - 40px)); }
