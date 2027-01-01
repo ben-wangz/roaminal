@@ -14,6 +14,29 @@ const (
 	pendingIdleTimeout    = 5 * time.Minute
 )
 
+// pendingInactivityPolicy reports whether a pending launch is abandoned and
+// should be aborted, and which condition ended it. A pending launch is the
+// interactive ssh process carrying the remote tmux preflight; it exits on its
+// own once the remote command ends, so the only timeouts it needs are for
+// clients that are gone.
+//
+// The absolute idle timeout bounds resource use when nothing is happening.
+// The reconnect grace normally bounds a detach, but it is suspended while
+// the launch has never had a client attached: that window is the SSH
+// authentication prompt, where the abstention of the user is the normal
+// case and only the idle timeout applies. Once a launch was attached and
+// the last client disconnected inside the grace window, a reconnect is
+// expected and the grace applies again.
+func pendingInactivityPolicy(now time.Time, lastActivity, detachedAt time.Time, noClients, attachedOnce bool, idleTimeout, reconnectGrace time.Duration) (abandon, byIdle, byGrace bool) {
+	if !now.Before(lastActivity.Add(idleTimeout)) {
+		return true, true, false
+	}
+	if noClients && attachedOnce && !detachedAt.IsZero() && !now.Before(detachedAt.Add(reconnectGrace)) {
+		return true, false, true
+	}
+	return false, false, false
+}
+
 func (m *Manager) pendingSession(id string) *Session {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -66,10 +89,11 @@ func (m *Manager) watchPending(session *Session) {
 		now := m.now()
 		lastActivity := session.lastActivity
 		detachedAt := session.detachedAt
+		attachedOnce := session.attachedOnce
 		id := session.meta.ID
 		noClients := len(session.clients) == 0
 		session.mu.Unlock()
-		if now.Sub(lastActivity) >= pendingIdleTimeout || (noClients && !detachedAt.IsZero() && now.Sub(detachedAt) >= pendingReconnectGrace) {
+		if abandon, _, _ := pendingInactivityPolicy(now, lastActivity, detachedAt, noClients, attachedOnce, pendingIdleTimeout, pendingReconnectGrace); abandon {
 			_ = m.AbortPending(m.createCtx, id)
 			return
 		}

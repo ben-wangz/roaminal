@@ -3,7 +3,11 @@
 Status: increments 2-4 done and deployed (image test-20270102-5a2d835 = commit 5a2d835; the live
 legacy PVC migrated v2→v3 in place at serving startup). Re-test round 2 (2027-01-02): all six
 fixed findings PASS; one new P2 open (F1 pending tmux auth timeout) → sign-off pending.
-Next: increment 5 backend F1 fix, reviewer round-3 targeted re-test, then sign-off.
+Increment 5 (F1 fix) implemented on main (backend terminal pending inactivity policy: the 15s
+reconnect grace is suspended until a client attaches; the 5-minute idle timeout bounds the
+auth prompt; completion after grace promotes; cancel/close stays silent; grace applies again
+after a detach), awaiting rebuild + round-3 targeted re-test, then sign-off.
+Next: increment 5 rebuild/rollout and reviewer round-3 targeted re-test, then sign-off.
 Approved by ben.wangz 2027-01-01 ("让reviewer 真实测试全功能，发现问题就修复问题" + "记得使用定时任务推进").
 
 Increment 1 result (reviewer live test, 2027-01-02): PASSED features — auth incl. TOTP, UI/empty

@@ -33,6 +33,7 @@ func (m *Manager) reserveAttach(id string, pending bool) error {
 	if pending && session.ephemeral {
 		session.lastActivity = m.now()
 		session.detachedAt = time.Time{}
+		session.attachedOnce = true
 	}
 	if len(session.clients)+session.reservations >= m.clientLimit() {
 		return ErrClientCapacity
@@ -115,6 +116,14 @@ func (m *Manager) attachPendingMode(ctx context.Context, id string, reserved, pe
 	}
 	if pending && session.published {
 		client.enqueue(session.stampInitialLocked(launchPublishedStreamMessage(m.summaryLocked(session))), false)
+	}
+	if pending && session.ephemeral {
+		// A client is attached to the pending launch: the authentication
+		// prompt is no longer the only thing happening, and a later detach
+		// starts the reconnect grace.
+		session.lastActivity = m.now()
+		session.detachedAt = time.Time{}
+		session.attachedOnce = true
 	}
 	session.clients[client] = struct{}{}
 	return client, nil

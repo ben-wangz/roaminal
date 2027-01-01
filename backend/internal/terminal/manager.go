@@ -149,7 +149,12 @@ type Session struct {
 	onMarker       func(string)
 	lastActivity   time.Time
 	detachedAt     time.Time
-	pendingOwner   string
+	// attachedOnce records that a client has attached to this pending launch.
+	// Before the first attach the launch is still at the interactive SSH
+	// authentication prompt, so the reconnect grace does not apply; after a
+	// prefixed attach and detach, a reconnect is expected within the grace.
+	attachedOnce bool
+	pendingOwner string
 	// exitOutcome classifies how the instance's process ended: "" until
 	// classified, exitOutcomeExpected for a clean exit (exit code 0, started
 	// from a clean state) or an explicit stop/delete/shutdown, exitOutcomeUnexpected
