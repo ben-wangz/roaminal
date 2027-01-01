@@ -32,6 +32,20 @@ func (s *Session) waitLoop() {
 			status.Signal = &sig
 		}
 	}
+	// Classify automatic process exits. A clean exit 0 with no signal is a
+	// routine close: a local shell exiting, or the user typing `exit` in an
+	// SSH terminal (OpenSSH returns the remote command's status, so a clean
+	// `exit` yields 0). A non-zero code or a signal is an abnormal end: a
+	// dropped network or dead server makes the ssh client exit 255, and a
+	// remote command that failed surfaces its own status. Explicit termination
+	// (terminateSession) classifies the session before the process is signalled.
+	if s.exitOutcome == "" {
+		if status.ExitCode != nil && *status.ExitCode == 0 && status.Signal == nil {
+			s.exitOutcome = exitOutcomeExpected
+		} else {
+			s.exitOutcome = exitOutcomeUnexpected
+		}
+	}
 	if s.exitStatus == nil {
 		s.exitStatus = status
 	}

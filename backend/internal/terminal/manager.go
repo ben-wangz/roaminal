@@ -150,6 +150,16 @@ type Session struct {
 	lastActivity   time.Time
 	detachedAt     time.Time
 	pendingOwner   string
+	// exitOutcome classifies how the instance's process ended: "" until
+	// classified, exitOutcomeExpected for a clean exit (exit code 0, started
+	// from a clean state) or an explicit stop/delete/shutdown, exitOutcomeUnexpected
+	// for a non-zero exit, a signal, or an SSH transport loss. The first terminal
+	// event wins so the outcome of one incident never flips.
+	exitOutcome string
+	// noticeClaimed serialises terminal-end notices for the instance: a
+	// transport-loss notice and the later retirement for the same incident
+	// produce at most one message.
+	noticeClaimed bool
 }
 
 func NewManagerWithRepositories(cfg config.Config, repositories Repositories, terminalWorker ports.TerminalWorker, runtimeClock ports.Clock, ids ports.IDGenerator, runtimeID string) *Manager {

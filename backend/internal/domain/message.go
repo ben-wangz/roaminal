@@ -74,7 +74,7 @@ func (r MessageRecord) Text() string {
 	case "agent_state_transition":
 		return "Agent state changed"
 	case MessageKindTerminalRetirement:
-		return "Connection instance retired"
+		return "Connection instance terminated unexpectedly"
 	case MessageKindTerminalTransportLost:
 		return "SSH transport lost"
 	default:

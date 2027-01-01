@@ -136,7 +136,7 @@ func TestTerminalLifecycleKindsPresentAndPersist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Messages) != 2 || page.Messages[0].Text != "SSH transport lost" || page.Messages[1].Text != "Connection instance retired" {
+	if len(page.Messages) != 2 || page.Messages[0].Text != "SSH transport lost" || page.Messages[1].Text != "Connection instance terminated unexpectedly" {
 		t.Fatalf("lifecycle page = %+v", page.Messages)
 	}
 	if len(notifier.records) != 2 || notifier.records[0].Kind != domain.MessageKindTerminalRetirement || notifier.records[1].Kind != domain.MessageKindTerminalTransportLost {

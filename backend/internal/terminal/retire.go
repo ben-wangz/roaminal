@@ -55,7 +55,7 @@ func (m *Manager) retireSession(parent context.Context, session *Session) error 
 	}
 
 	m.removeRetired(session, meta.ID)
-	m.recordRetirement(meta)
+	m.recordRetirement(session, meta)
 	if m.worker != nil {
 		if err := m.worker.CloseSession(ctx, meta.ID); err != nil && !errors.Is(err, os.ErrNotExist) && ctx.Err() == nil {
 			fmt.Fprintf(os.Stderr, "Roaminal worker session %s cleanup warning: %v\n", meta.ID, err)
@@ -135,6 +135,12 @@ func (m *Manager) terminateSession(parent context.Context, session *Session, lif
 		session.meta.Lifecycle = lifecycle
 		if lifecycle == "interrupted" {
 			session.meta.BackendRuntimeID = m.runtimeID
+		}
+		// Explicit termination (stop, delete, shutdown) is an expected close.
+		// Only an automatic process exit or a transport loss can be unexpected,
+		// and those classify the session before this path can run.
+		if session.exitOutcome == "" {
+			session.exitOutcome = exitOutcomeExpected
 		}
 		session.meta.UpdatedAt = m.now().UTC()
 	}

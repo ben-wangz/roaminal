@@ -15,16 +15,6 @@ import (
 	"github.com/ben-wangz/roaminal/backend/internal/random"
 )
 
-type capturingNotifier struct {
-	records   []domain.MessageRecord
-	calledFor int
-}
-
-func (n *capturingNotifier) Notify(record domain.MessageRecord) {
-	n.calledFor++
-	n.records = append(n.records, record)
-}
-
 type lifecycleFixture struct {
 	manager  *Manager
 	service  *messages.Service
@@ -53,10 +43,12 @@ func TestRetirementAppendsPersistentLifecycleMessage(t *testing.T) {
 	alias := "codespace"
 	meta := domain.ConnectionInstanceMeta{
 		ID: "iii-retire-1", ConnectionDefinitionID: "ssh.codespace", Type: "ssh", Purpose: "interactive",
-		Lifecycle: "interrupted", SourceState: "current", TmuxEnabled: true, TmuxSessionName: "team", SourceHostAlias: &alias,
+		Lifecycle: "exited", SourceState: "current", TmuxEnabled: true, TmuxSessionName: "team", SourceHostAlias: &alias,
 	}
 	f := newLifecycleFixture(t, meta)
-	f.manager.recordRetirement(meta)
+	session := f.manager.sessions[meta.ID]
+	session.setOutcome(exitOutcomeUnexpected)
+	f.manager.recordRetirement(session, meta)
 	page, err := f.service.List(10, "")
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +57,7 @@ func TestRetirementAppendsPersistentLifecycleMessage(t *testing.T) {
 		t.Fatalf("messages after retirement = %+v, want 1", page.Messages)
 	}
 	item := page.Messages[0]
-	if item.Kind != domain.MessageKindTerminalRetirement || item.Severity != "info" || item.Text != "Connection instance retired" {
+	if item.Kind != domain.MessageKindTerminalRetirement || item.Severity != "info" || item.Text != "Connection instance terminated unexpectedly" {
 		t.Fatalf("retirement message = %+v", item)
 	}
 	if item.ConnectionLabel != "codespace" || item.FallbackLabel != "tmux:team" || item.TmuxSessionName != "team" {
@@ -77,15 +69,14 @@ func TestRetirementAppendsPersistentLifecycleMessage(t *testing.T) {
 	if len(item.ConnectionDefinitionIDs) != 1 || item.ConnectionDefinitionIDs[0] != "ssh.codespace" {
 		t.Fatalf("retirement message definition ids = %+v", item.ConnectionDefinitionIDs)
 	}
-	if len(f.notifier.records) != 1 || f.notifier.records[0].Kind != domain.MessageKindTerminalRetirement {
-		t.Fatalf("web-push hand-off records = %+v", f.notifier.records)
+	if got := f.notifier.snapshot(); len(got) != 1 || got[0].Kind != domain.MessageKindTerminalRetirement {
+		t.Fatalf("web-push hand-off records = %+v", got)
 	}
 
-	// A retried retirement for the same instance is deduplicated by key.
-	f.manager.recordRetirement(meta)
-	page, err = f.service.List(10, "")
-	if err != nil || len(page.Messages) != 1 || len(f.notifier.records) != 1 {
-		t.Fatalf("retirement retry duplicated the message: %+v, %v notifier=%+v", page.Messages, err, f.notifier.records)
+	// A retried retirement for the same instance is deduplicated.
+	f.manager.recordRetirement(session, meta)
+	if page, err = f.service.List(10, ""); err != nil || len(page.Messages) != 1 || len(f.notifier.snapshot()) != 1 {
+		t.Fatalf("retirement retry duplicated the message: %+v, %v notifier=%+v", page.Messages, err, f.notifier.snapshot())
 	}
 }
 
@@ -109,8 +100,8 @@ func TestTransportLossAppendsMessageAndDeduplicates(t *testing.T) {
 	if len(page.Messages) != 1 || page.Messages[0].Kind != domain.MessageKindTerminalTransportLost || page.Messages[0].Text != "SSH transport lost" {
 		t.Fatalf("transport loss messages = %+v", page.Messages)
 	}
-	if len(f.notifier.records) != 1 || f.notifier.records[0].Kind != domain.MessageKindTerminalTransportLost {
-		t.Fatalf("web-push hand-off records = %+v", f.notifier.records)
+	if got := f.notifier.snapshot(); len(got) != 1 || got[0].Kind != domain.MessageKindTerminalTransportLost {
+		t.Fatalf("web-push hand-off records = %+v", got)
 	}
 	if f.manager.RecordTransportLost("missing", "owner-1") {
 		t.Fatal("unknown instance recorded a transport loss")
@@ -121,13 +112,16 @@ func TestLifecycleMessageToleratesMessageStoreFailure(t *testing.T) {
 	manager := NewManagerWithRepositories(config.Config{}, Repositories{}, nil, nil, nil, "test-runtime")
 	failing := &failingSink{}
 	manager.SetMessageSink(failing)
-	manager.recordRetirement(domain.ConnectionInstanceMeta{ID: "iii-fail-1", Lifecycle: "exited"})
+	meta := domain.ConnectionInstanceMeta{ID: "iii-fail-1", Lifecycle: "exited"}
+	session := &Session{manager: manager, meta: meta}
+	session.setOutcome(exitOutcomeUnexpected)
+	manager.recordRetirement(session, meta)
 	if failing.calls != 1 {
 		t.Fatalf("sink calls = %d, want 1", failing.calls)
 	}
 	// No sink wired: production is disabled without panicking.
 	manager.SetMessageSink(nil)
-	manager.recordRetirement(domain.ConnectionInstanceMeta{ID: "iii-fail-1", Lifecycle: "exited"})
+	manager.recordRetirement(session, meta)
 }
 
 type snapshotWorker struct{ ports.TerminalWorker }
@@ -145,31 +139,108 @@ func (s *failingSink) AppendMessage(domain.MessageDraft) (domain.MessageRecord, 
 	return domain.MessageRecord{}, false, errors.New("message store unavailable")
 }
 
-func TestRetireSessionProducesRetirementMessage(t *testing.T) {
+func lifecycleMeta(id string) domain.ConnectionInstanceMeta {
 	alias := "codespace"
 	now := time.Now().UTC()
-	meta := domain.ConnectionInstanceMeta{
-		ID: "11111111-1111-4111-8111-111111111112", ConnectionDefinitionID: "ssh.codespace", Type: "ssh", Purpose: "interactive",
-		Lifecycle: "interrupted", SourceState: "current", TmuxEnabled: true, TmuxSessionName: "team", SourceHostAlias: &alias,
+	return domain.ConnectionInstanceMeta{
+		ID: id, ConnectionDefinitionID: "ssh.codespace", Type: "ssh", Purpose: "interactive",
+		Lifecycle: "live", SourceState: "current", TmuxEnabled: true, TmuxSessionName: "team", SourceHostAlias: &alias,
 		InitialCwd: "/workspace", Cwd: "/workspace", Cols: 80, Rows: 24, CreatedAt: now, UpdatedAt: now,
 	}
+}
+
+// TestExplicitTerminationIsSilent covers the routing close paths (user delete
+// and backend shutdown): both fold into terminateSession, which classifies an
+// explicit stop as an expected close before the process is signalled. No
+// message and no web-push hand-off.
+func TestExplicitTerminationIsSilent(t *testing.T) {
+	for _, lifecycle := range []string{"exited", "interrupted"} {
+		t.Run(lifecycle, func(t *testing.T) {
+			meta := lifecycleMeta("11111111-1111-4111-8111-111111111112")
+			f := newLifecycleFixture(t, meta)
+			delete(f.manager.sessions, meta.ID)
+			session, err := f.manager.startCommand(meta, t.TempDir(), []string{"/bin/sh", "-c", "sleep 30"}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.manager.worker = snapshotWorker{}
+			f.manager.sessions[meta.ID] = session
+			session.readDone = make(chan struct{})
+			close(session.readDone)
+			if err := f.manager.terminateSession(t.Context(), session, lifecycle); err != nil {
+				t.Fatal(err)
+			}
+			page, err := f.service.List(10, "")
+			if err != nil || len(page.Messages) != 0 {
+				t.Fatalf("explicit %s produced messages = %+v, %v", lifecycle, page.Messages, err)
+			}
+			if got := f.notifier.snapshot(); len(got) != 0 {
+				t.Fatalf("explicit %s notified = %+v", lifecycle, got)
+			}
+		})
+	}
+}
+
+// TestAbnormalExitNotifiesAndExpectedExitIsSilent is covered by the real
+// process tests in exit_outcome_test.go (clean exit, non-zero exit, signal).
+
+// TestTransportLossAndRetirementRaceYieldsOneNotice models one incident: the
+// SSH transport is lost and the instance's ssh client then exits non-zero, in
+// either order. A transport-loss notice and the retirement notice share one
+// claim per instance, so the incident yields exactly one message and one
+// web-push hand-off.
+func TestTransportLossAndRetirementRaceYieldsOneNotice(t *testing.T) {
+	for _, order := range []string{"loss-first", "retire-first"} {
+		t.Run(order, func(t *testing.T) {
+			meta := lifecycleMeta("11111111-1111-4111-8111-111111111140")
+			f := newLifecycleFixture(t, meta)
+			session := f.manager.sessions[meta.ID]
+			if order == "loss-first" {
+				if !f.manager.RecordTransportLost(meta.ID, "owner-1") {
+					t.Fatal("transport loss did not append")
+				}
+				// The ssh client then exits 255 as it notices the drop.
+				session.setOutcome(exitOutcomeUnexpected)
+				meta.Lifecycle = "exited"
+				f.manager.recordRetirement(session, meta)
+			} else {
+				session.setOutcome(exitOutcomeUnexpected)
+				meta.Lifecycle = "exited"
+				f.manager.recordRetirement(session, meta)
+				if f.manager.RecordTransportLost(meta.ID, "owner-1") {
+					t.Fatal("transport loss appended after retirement notice")
+				}
+			}
+			page, err := f.service.List(10, "")
+			if err != nil || len(page.Messages) != 1 {
+				t.Fatalf("%s: messages = %+v, %v", order, page.Messages, err)
+			}
+			wantKind := domain.MessageKindTerminalTransportLost
+			if order == "retire-first" {
+				wantKind = domain.MessageKindTerminalRetirement
+			}
+			if page.Messages[0].Kind != wantKind {
+				t.Fatalf("%s: first notice kind = %q, want %q", order, page.Messages[0].Kind, wantKind)
+			}
+			if got := f.notifier.snapshot(); len(got) != 1 {
+				t.Fatalf("%s: notify records = %+v", order, got)
+			}
+		})
+	}
+}
+
+// TestTransportLossAfterExpectedExitDoesNotNotify guards the reverse race: a
+// clean exit (expected close) that happens just before a transport-loss report
+// for the same instance must not turn into a notice.
+func TestTransportLossAfterExpectedExitDoesNotNotify(t *testing.T) {
+	meta := lifecycleMeta("11111111-1111-4111-8111-111111111141")
 	f := newLifecycleFixture(t, meta)
-	session, err := f.manager.startCommand(meta, t.TempDir(), []string{"/bin/sh", "-c", "sleep 30"}, nil)
-	if err != nil {
-		t.Fatal(err)
+	session := f.manager.sessions[meta.ID]
+	session.setOutcome(exitOutcomeExpected)
+	if f.manager.RecordTransportLost(meta.ID, "owner-1") {
+		t.Fatal("transport loss notified for an expected exit")
 	}
-	f.manager.worker = snapshotWorker{}
-	f.manager.sessions[meta.ID] = session
-	session.readDone = make(chan struct{})
-	close(session.readDone)
-	if err := f.manager.terminateSession(t.Context(), session, "exited"); err != nil {
-		t.Fatal(err)
-	}
-	page, err := f.service.List(10, "")
-	if err != nil || len(page.Messages) != 1 || page.Messages[0].Kind != domain.MessageKindTerminalRetirement {
-		t.Fatalf("retireSession messages = %+v, %v", page.Messages, err)
-	}
-	if len(f.notifier.records) != 1 {
-		t.Fatalf("notifier records = %+v", f.notifier.records)
+	if page, err := f.service.List(10, ""); err != nil || len(page.Messages) != 0 {
+		t.Fatalf("messages = %+v, %v", page.Messages, err)
 	}
 }

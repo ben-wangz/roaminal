@@ -116,21 +116,6 @@ func transportSourceState(transport *Transport, revisions map[string]string, unr
 	return ""
 }
 
-func (m *Manager) validControlPath(path string) bool {
-	if m.runtimeDir == "" || !ownedPrivateDir(m.runtimeDir) {
-		return false
-	}
-	rel, err := filepath.Rel(m.runtimeDir, filepath.Dir(path))
-	if err != nil || rel == "." || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) || !ownedPrivateDir(filepath.Dir(path)) {
-		return false
-	}
-	info, err := os.Lstat(path)
-	if err != nil || info.Mode()&os.ModeSymlink != 0 || info.Mode()&os.ModeSocket == 0 {
-		return false
-	}
-	return ownedByCurrentUID(info)
-}
-
 func (m *Manager) prepareRuntimeDir(id string) (string, error) {
 	if strings.ContainsAny(id, `/\\`) {
 		id = ""
