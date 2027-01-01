@@ -1,7 +1,26 @@
 # Milestone M3 plan — live full-feature QA pass
 
-Status: increment 1 of ~3 (0 done) — next: dispatch reviewer live test. No outstanding dispatch.
+Status: increments 2+3 dispatched (backend P1-1+P2-3; frontend P3-5+P3-6), awaiting results.
+Next after those: backend P1-2 migration, then P2-4 (backend+frontend), then reviewer re-test + sign-off.
 Approved by ben.wangz 2027-01-01 ("让reviewer 真实测试全功能，发现问题就修复问题" + "记得使用定时任务推进").
+
+Increment 1 result (reviewer live test, 2027-01-02): PASSED features — auth incl. TOTP, UI/empty
+states, terminal lifecycle (PTY, resize, clean disconnect silent, reconnect, health dashboard),
+filesystem browsing/upload/download + M2 MIME sniffing (extension-less → text/plain, extension
+priority, >8KiB previews), message-center rendering + empty state, storage (PVC 208KiB used,
+disk 28%). Findings to fix: P1-1 lifecycle messages dropped for non-tmux connections
+(ValidateMessageDraft requires TmuxSessionName, backend/internal/persistence/messages.go:127);
+P1-2 per-connection notification preference PUT 503 on legacy DBs (pre-codex-removal schema has
+NOT NULL running_to_relax/running_to_error columns the struct no longer maps — needs nullable/
+default migration); P2-3 false transport-loss during interactive SSH auth (control-socket probe
+fires before the socket exists and latches LossReported — must fix with P1-1); P2-4 tmux startup
+failure is nearly silent (ephemeral exit path skips retirement record and notice); P3-5
+connection editor Save button unreachable at 720px viewport; P3-6 native window.prompt/confirm
+dialogs for duplicate/delete. P4 items (deferred backlog, recorded here so nothing is lost):
+terminal footer shows container cwd instead of remote cwd for non-tmux; connection card
+accessible name polluted by injected xterm CSS text; transient heartbeat 401 during token
+refresh; remote-monitor probe on placeholder instance id during startup; CPU "N/A" on first
+cgroup-v2 mount; deleting a definition with a live instance neither warns nor disconnects.
 
 ## Goal
 
