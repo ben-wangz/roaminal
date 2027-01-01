@@ -35,7 +35,7 @@ var _ connectionoptions.Repository = (*ConnectionOptions)(nil)
 func (s *Store) ConnectionOptions() *ConnectionOptions { return &ConnectionOptions{db: s.DB} }
 
 func (r *ConnectionOptions) Load(aliases map[string]bool) (connectionoptions.Collection, error) {
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	result := connectionoptions.Collection{Options: make(map[string]connectionoptions.Tmux)}
 	var rows []connectionOptionRow
@@ -72,13 +72,13 @@ func (r *ConnectionOptions) UpdateAlias(alias string, value connectionoptions.Tm
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	return writeConnectionOption(r.db.WithContext(ctx), row)
 }
 
 func (r *ConnectionOptions) RemoveAlias(alias string) error {
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	return removeConnectionOption(r.db.WithContext(ctx), alias)
 }
@@ -95,7 +95,7 @@ func (r *ConnectionOptions) transferAlias(oldAlias, newAlias string, move bool) 
 	if oldAlias == newAlias {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var source connectionOptionRow

@@ -93,11 +93,6 @@ func (s *Store) writeLegacy(ctx context.Context, data persistence.LegacyData) er
 	if err := importNotificationPreferences(s.DB, data.Preferences); err != nil {
 		return err
 	}
-	for key, endpoint := range data.Endpoints {
-		if err := s.ImportAgentEndpointWithKey(ctx, key, endpoint); err != nil {
-			return err
-		}
-	}
 	if err := s.ConnectionOptions().Replace(ctx, data.Options); err != nil {
 		return err
 	}

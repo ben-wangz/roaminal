@@ -6,14 +6,6 @@ import (
 	"github.com/ben-wangz/roaminal/backend/internal/domain"
 )
 
-type AgentRepository interface {
-	Available() bool
-	Err() error
-	Snapshot() map[string]domain.AgentEndpointRecord
-	Get(string) (domain.AgentEndpointRecord, bool)
-	Update(string, func(*domain.AgentEndpointRecord) error) error
-}
-
 // Repositories are application-facing ports. Storage details such as JSON
 // layout, locking, atomic replacement, permissions, and quarantine stay in
 // infrastructure adapters.

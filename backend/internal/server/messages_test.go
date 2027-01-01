@@ -30,11 +30,11 @@ func TestMessageAPIRequiresAuthAndRedactsInternalFields(t *testing.T) {
 	messageService := messages.New(persistence.NewRepositories(store).Messages, idGenerator)
 	now := time.Now().UTC()
 	record, _, err := messageService.AppendMessage(domain.MessageDraft{
-		Kind: "codex_turn_completed", Severity: "success", AgentType: "codex", PresentationKey: "codex_turn_finished",
-		OccurredAt: now, ReceivedAt: now, EndpointKey: "private-endpoint", FallbackLabel: "user@example.test:22 / tmux:roaminal",
+		Kind: "connection_notice", Severity: "info",
+		OccurredAt: now, ReceivedAt: now, FallbackLabel: "user@example.test:22 / tmux:roaminal",
 		ConnectionLabel: "codespace",
-		TmuxSessionName: "roaminal", TmuxSessionID: "$0", TmuxSessionCreated: 10, ConnectionInstanceIDs: []string{"instance-1"},
-		IdempotencyKey: "private-event\x00codex_turn_completed",
+		TmuxSessionName: "roaminal", ConnectionInstanceIDs: []string{"instance-1"},
+		IdempotencyKey: "private-event\x00notice",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -69,7 +69,7 @@ func TestMessageAPIRequiresAuthAndRedactsInternalFields(t *testing.T) {
 	if err := json.NewDecoder(response.Body).Decode(&page); err != nil {
 		t.Fatal(err)
 	}
-	if len(page.Messages) != 1 || page.Messages[0].Text != "Codex turn finished" || page.Messages[0].Read {
+	if len(page.Messages) != 1 || page.Messages[0].Text != "Message" || page.Messages[0].Read {
 		t.Fatalf("unexpected message page: %+v", page)
 	}
 	if page.Messages[0].ConnectionLabel != "codespace" {

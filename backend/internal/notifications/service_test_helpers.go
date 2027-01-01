@@ -16,10 +16,9 @@ import (
 func completedRecord() domain.MessageRecord {
 	now := time.Now().UTC()
 	return domain.MessageRecord{MessageDraft: domain.MessageDraft{
-		MessageID: "message-1", Kind: "agent_state_transition", Severity: "success", PresentationKey: "agent_state_transition",
-		OccurredAt: now, ReceivedAt: now, TmuxSessionName: "team", TmuxSessionID: "$0", TmuxSessionCreated: 1,
-		EndpointKey: "endpoint-1", FallbackLabel: "Remote / tmux:team", AgentType: "codex",
-		ConnectionDefinitionIDs: []string{"definition-1"}, AgentStateFrom: "running", AgentStateTo: "relax", AgentRuntimeID: "runtime-1", AgentStateIndex: 1,
+		MessageID: "message-1", Kind: "connection_notice", Severity: "success",
+		OccurredAt: now, ReceivedAt: now, TmuxSessionName: "team",
+		FallbackLabel: "Remote / tmux:team", ConnectionDefinitionIDs: []string{"definition-1"},
 	}, Sequence: 1}
 }
 

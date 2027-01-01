@@ -39,8 +39,6 @@ type Item struct {
 	ConnectionDefinitionIDs []string  `json:"connectionDefinitionIds,omitempty"`
 	TmuxSessionName         string    `json:"tmuxSessionName"`
 	Read                    bool      `json:"read"`
-	AgentStateFrom          string    `json:"agentStateFrom,omitempty"`
-	AgentStateTo            string    `json:"agentStateTo,omitempty"`
 }
 
 type Page struct {
@@ -133,35 +131,16 @@ func (s *Service) State() (State, error) {
 func item(record domain.MessageRecord, readThrough uint64) Item {
 	return Item{
 		MessageID: record.MessageID, Sequence: record.Sequence, Kind: record.Kind, Severity: record.Severity,
-		Text: presentationText(record.PresentationKey, record.AgentStateFrom, record.AgentStateTo), OccurredAt: record.OccurredAt, ReceivedAt: record.ReceivedAt,
+		Text: record.Text(), OccurredAt: record.OccurredAt, ReceivedAt: record.ReceivedAt,
 		ConnectionInstanceIDs: append([]string{}, record.ConnectionInstanceIDs...), FallbackLabel: record.FallbackLabel, ConnectionLabel: record.ConnectionLabel,
 		ConnectionDefinitionIDs: append([]string{}, record.ConnectionDefinitionIDs...),
 		TmuxSessionName:         record.TmuxSessionName,
 		Read:                    record.Sequence <= readThrough,
-		AgentStateFrom:          record.AgentStateFrom, AgentStateTo: record.AgentStateTo,
 	}
 }
 
 func state(value domain.MessageState) State {
 	return State{Revision: value.Revision, LatestSequence: value.LatestSequence, UnreadCount: value.UnreadCount}
-}
-
-func presentationText(key, from, to string) string {
-	switch key {
-	case "codex_reporting_connected":
-		return "Codex reporting connected"
-	case "codex_turn_finished":
-		return "Codex turn finished"
-	case "codex_turn_failed":
-		return "Codex turn failed"
-	case "agent_state_transition":
-		if from != "" && to != "" {
-			return "Agent state: " + from + " -> " + to
-		}
-		return "Agent state changed"
-	default:
-		return "Agent message"
-	}
 }
 
 func encodeCursor(sequence uint64) string {

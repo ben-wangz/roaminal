@@ -124,33 +124,13 @@ func validateMessageFile(file messageFile) error {
 
 // ValidateMessageDraft enforces the message write contract for durable adapters.
 func ValidateMessageDraft(draft domain.MessageDraft) error {
-	if draft.MessageID == "" || draft.IdempotencyKey == "" || draft.EndpointKey == "" || draft.FallbackLabel == "" || draft.TmuxSessionName == "" || draft.TmuxSessionID == "" || draft.TmuxSessionCreated < 0 {
+	if draft.MessageID == "" || draft.IdempotencyKey == "" || draft.FallbackLabel == "" || draft.TmuxSessionName == "" {
 		return errors.New("message identity is incomplete")
 	}
 	if draft.ConnectionLabel != "" && !domain.IsSafeConnectionLabel(draft.ConnectionLabel) {
 		return errors.New("message connection label is invalid")
 	}
-	if draft.AgentType != "codex" {
-		return errors.New("unsupported message agent type")
-	}
-	switch draft.Kind {
-	case "agent_reporting_ready":
-		if draft.Severity != "info" || draft.PresentationKey != "codex_reporting_connected" {
-			return errors.New("invalid reporting-ready presentation")
-		}
-	case "codex_turn_completed":
-		if draft.Severity != "success" || draft.PresentationKey != "codex_turn_finished" {
-			return errors.New("invalid turn-completed presentation")
-		}
-	case "codex_turn_failed":
-		if draft.Severity != "error" || draft.PresentationKey != "codex_turn_failed" {
-			return errors.New("invalid turn-failed presentation")
-		}
-	case "agent_state_transition":
-		if draft.PresentationKey != "agent_state_transition" || !validAgentState(draft.AgentStateFrom) || !validAgentState(draft.AgentStateTo) || draft.AgentStateFrom == draft.AgentStateTo || draft.AgentRuntimeID == "" || draft.AgentStateIndex == 0 {
-			return errors.New("invalid agent state transition presentation")
-		}
-	default:
+	if draft.Kind == "" || draft.Severity == "" {
 		return errors.New("unsupported message kind")
 	}
 	if draft.OccurredAt.IsZero() || draft.ReceivedAt.IsZero() {
@@ -167,10 +147,6 @@ func ValidateMessageDraft(draft domain.MessageDraft) error {
 		seenInstances[id] = struct{}{}
 	}
 	return nil
-}
-
-func validAgentState(value string) bool {
-	return value == "running" || value == "relax" || value == "error"
 }
 
 func pruneMessageFile(file *messageFile, now time.Time) bool {

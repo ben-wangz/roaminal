@@ -157,9 +157,6 @@ func seedDatabaseTransfer(t *testing.T, s *Store, checkpoint []byte) domain.Mess
 	}
 	_, err = s.DeletePushSubscriptionByID(ctx, pushFixture(t, 1).ID)
 	requireTransferTestSuccess(t, err)
-	_, endpoint := agentEndpointFixture(t)
-	endpoint.Targets["work"] = domain.AgentTargetState{SessionName: "work", LastSequence: 7, LastTransitionKey: "runtime\x002"}
-	requireTransferTestSuccess(t, s.ImportAgentEndpoint(ctx, endpoint))
 	requireTransferTestSuccess(t, s.ConnectionOptions().UpdateAlias("alpha", connectionoptions.Tmux{Enabled: true, SessionName: "work"}, true))
 	requireTransferTestSuccess(t, s.ConnectionOptions().UpdateAlias("beta", connectionoptions.Tmux{}, true))
 	return draft

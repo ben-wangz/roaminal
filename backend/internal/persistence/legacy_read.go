@@ -27,7 +27,6 @@ type LegacyData struct {
 	Subscriptions []domain.PushSubscriptionRecord
 	Preferences   []domain.NotificationPreference
 	Options       map[string]connectionoptions.Tmux
-	Endpoints     map[string]domain.AgentEndpointRecord
 	Instances     []LegacyInstance
 	Uploads       []domain.UploadJobRecord
 }

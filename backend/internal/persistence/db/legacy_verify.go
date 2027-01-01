@@ -95,18 +95,8 @@ func (s *Store) matchLegacyNotifications(ctx context.Context, data persistence.L
 }
 
 func (s *Store) matchLegacyOther(ctx context.Context, data persistence.LegacyData) bool {
-	if !s.countMatches(&agentEndpointRow{}, len(data.Endpoints)) || !s.countMatches(&uploadRow{}, len(data.Uploads)) || !s.countMatches(&definitionMutationRow{}, 0) {
+	if !s.countMatches(&uploadRow{}, len(data.Uploads)) || !s.countMatches(&definitionMutationRow{}, 0) {
 		return false
-	}
-	for id, endpoint := range data.Endpoints {
-		var row agentEndpointRow
-		if s.DB.Take(&row, &agentEndpointRow{Key: id}).Error != nil {
-			return false
-		}
-		actual, err := row.record()
-		if err != nil || !sameJSON(actual, endpoint) {
-			return false
-		}
 	}
 	options, err := s.ConnectionOptions().Load(nil)
 	if err != nil || len(options.Options) != len(data.Options) {

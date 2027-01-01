@@ -22,12 +22,12 @@ func TestNotificationPreferencesPersistReplaceAndIsolateUsers(t *testing.T) {
 	first := domain.NotificationPreference{
 		UserKey:                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		ConnectionDefinitionID: "definition-a", TmuxSessionName: "team",
-		Enabled: true, RunningToRelax: true, UpdatedAt: now,
+		Enabled: true, UpdatedAt: now,
 	}
 	second := domain.NotificationPreference{
 		UserKey:                "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
 		ConnectionDefinitionID: "definition-a", TmuxSessionName: "team",
-		Enabled: false, RunningToError: true, UpdatedAt: now,
+		Enabled: false, UpdatedAt: now,
 	}
 	if _, err := repository.UpsertNotificationPreference(context.Background(), first); err != nil {
 		t.Fatal(err)
@@ -36,7 +36,6 @@ func TestNotificationPreferencesPersistReplaceAndIsolateUsers(t *testing.T) {
 		t.Fatal(err)
 	}
 	first.Enabled = false
-	first.RunningToError = true
 	first.UpdatedAt = now.Add(time.Minute)
 	if _, err := repository.UpsertNotificationPreference(context.Background(), first); err != nil {
 		t.Fatal(err)
@@ -45,7 +44,7 @@ func TestNotificationPreferencesPersistReplaceAndIsolateUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(values) != 1 || values[0].Enabled || !values[0].RunningToError {
+	if len(values) != 1 || values[0].Enabled || !values[0].UpdatedAt.Equal(first.UpdatedAt) {
 		t.Fatalf("unexpected replaced preferences: %+v", values)
 	}
 	if _, ok, err := repository.GetNotificationPreference(context.Background(), second.UserKey, second.ConnectionDefinitionID, second.TmuxSessionName); err != nil || !ok {

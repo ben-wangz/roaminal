@@ -49,7 +49,7 @@ func applicationModels() []any {
 	models = append(models, workspaceUploadModels()...)
 	models = append(models, instanceModels()...)
 	models = append(models, messageNotificationModels()...)
-	return append(models, agentOptionsModels()...)
+	return append(models, optionModels()...)
 }
 
 func (s *Store) migrate(ctx context.Context) error {

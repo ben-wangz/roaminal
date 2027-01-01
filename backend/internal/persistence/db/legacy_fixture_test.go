@@ -7,11 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ben-wangz/roaminal/backend/internal/agent"
 	"github.com/ben-wangz/roaminal/backend/internal/connectionoptions"
 	"github.com/ben-wangz/roaminal/backend/internal/domain"
 	"github.com/ben-wangz/roaminal/backend/internal/persistence"
-	"github.com/ben-wangz/roaminal/backend/internal/ports"
 )
 
 var legacyCheckpoint = []byte("imported terminal output 雪\r\n")
@@ -51,20 +49,8 @@ func writeLegacyFixture(t *testing.T, state, root string) {
 		requireTransferTestSuccess(t, err)
 	}
 
-	endpoints := agent.OpenStore(root)
-	key, endpoint := agentEndpointFixture(t)
-	endpoint.Targets["work"] = domain.AgentTargetState{SessionName: "work", LastSequence: 8, LastTransitionKey: "hook\x009"}
-	requireTransferTestSuccess(t, endpoints.Update(key, func(out *agent.EndpointRecord) error {
-		*out = endpoint
-		return nil
-	}))
-	// An older scheduler could persist a target before full endpoint discovery.
-	unresolved, err := agent.NormalizeEndpoint(ports.EffectiveEndpoint{User: "alice", Host: "unavailable.example.test", Port: 22})
-	requireTransferTestSuccess(t, err)
-	requireTransferTestSuccess(t, endpoints.Update(unresolved.Key, func(out *agent.EndpointRecord) error {
-		out.Targets["work"] = endpoint.Targets["work"]
-		return nil
-	}))
+	// Removed agent state files stay in the source directory and are ignored.
+	writeLegacyBytes(t, filepath.Join(root, "agent-endpoints.json"), []byte(`{"formatVersion":1,"endpoints":{}}`))
 
 	options := connectionoptions.New(state)
 	requireTransferTestSuccess(t, options.UpdateAlias("retired-alias", connectionoptions.Tmux{Enabled: true, SessionName: "work", Pwd: "/workspace/project"}, true))

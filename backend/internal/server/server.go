@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ben-wangz/roaminal/backend/internal/agent"
 	"github.com/ben-wangz/roaminal/backend/internal/api"
 	"github.com/ben-wangz/roaminal/backend/internal/auth"
 	"github.com/ben-wangz/roaminal/backend/internal/clientdiag"
@@ -24,54 +23,48 @@ import (
 )
 
 type Server struct {
-	cfg               config.Config
-	auth              *auth.Manager
-	workspace         *workspace.Service
-	terms             connectionService
-	monitor           *monitor.Monitor
-	ids               ports.IDGenerator
-	clock             ports.Clock
-	worker            ports.TerminalWorker
-	browser           ports.BrowserRuntime
-	bootID            string
-	version           string
-	handler           http.Handler
-	api               http.Handler
-	started           time.Time
-	static            http.Handler
-	definitions       *definition.Service
-	filesystem        *filesystem.Service
-	imagePreview      *imagepreview.Service
-	diagnostics       *clientdiag.Sink
-	agentProvisioning agent.ProvisioningService
-	agentProjection   agent.ProjectionService
-	messages          *messages.Service
-	notifications     *notifications.Service
-	databaseReady     func(context.Context) error
+	cfg           config.Config
+	auth          *auth.Manager
+	workspace     *workspace.Service
+	terms         connectionService
+	monitor       *monitor.Monitor
+	ids           ports.IDGenerator
+	clock         ports.Clock
+	worker        ports.TerminalWorker
+	bootID        string
+	version       string
+	handler       http.Handler
+	api           http.Handler
+	started       time.Time
+	static        http.Handler
+	definitions   *definition.Service
+	filesystem    *filesystem.Service
+	imagePreview  *imagepreview.Service
+	diagnostics   *clientdiag.Sink
+	messages      *messages.Service
+	notifications *notifications.Service
+	databaseReady func(context.Context) error
 }
 
 type Dependencies struct {
-	Config            config.Config
-	Version           string
-	BootID            string
-	Auth              *auth.Manager
-	Workspace         *workspace.Service
-	Connections       connectionService
-	Monitor           *monitor.Monitor
-	IDs               ports.IDGenerator
-	Clock             ports.Clock
-	Worker            ports.TerminalWorker
-	Browser           ports.BrowserRuntime
-	Static            http.Handler
-	Definitions       *definition.Service
-	Diagnostics       *clientdiag.Sink
-	FileSystem        *filesystem.Service
-	ImagePreview      *imagepreview.Service
-	AgentProvisioning agent.ProvisioningService
-	AgentProjection   agent.ProjectionService
-	Messages          *messages.Service
-	Notifications     *notifications.Service
-	DatabaseReady     func(context.Context) error
+	Config        config.Config
+	Version       string
+	BootID        string
+	Auth          *auth.Manager
+	Workspace     *workspace.Service
+	Connections   connectionService
+	Monitor       *monitor.Monitor
+	IDs           ports.IDGenerator
+	Clock         ports.Clock
+	Worker        ports.TerminalWorker
+	Static        http.Handler
+	Definitions   *definition.Service
+	Diagnostics   *clientdiag.Sink
+	FileSystem    *filesystem.Service
+	ImagePreview  *imagepreview.Service
+	Messages      *messages.Service
+	Notifications *notifications.Service
+	DatabaseReady func(context.Context) error
 }
 
 // New constructs the complete HTTP application graph once. Optional feature
@@ -88,14 +81,12 @@ func New(deps Dependencies) *Server {
 	}
 	s := &Server{
 		cfg: deps.Config, version: deps.Version, bootID: deps.BootID, auth: deps.Auth, workspace: deps.Workspace,
-		terms: deps.Connections, monitor: deps.Monitor, ids: deps.IDs, clock: runtimeClock, worker: deps.Worker, browser: deps.Browser,
+		terms: deps.Connections, monitor: deps.Monitor, ids: deps.IDs, clock: runtimeClock, worker: deps.Worker,
 		started: runtimeClock.Now(), static: static, definitions: deps.Definitions,
 		diagnostics: deps.Diagnostics,
 	}
 	s.filesystem = deps.FileSystem
 	s.imagePreview = deps.ImagePreview
-	s.agentProvisioning = deps.AgentProvisioning
-	s.agentProjection = deps.AgentProjection
 	s.messages = deps.Messages
 	s.notifications = deps.Notifications
 	s.databaseReady = deps.DatabaseReady

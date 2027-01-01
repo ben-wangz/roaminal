@@ -18,11 +18,12 @@ type PushSubscriptionRecord struct {
 // connection-definition/tmux-session pair. UserKey is an internal stable
 // identity and is never returned by an HTTP handler.
 type NotificationPreference struct {
-	UserKey                string    `json:"userKey"`
-	ConnectionDefinitionID string    `json:"connectionDefinitionId"`
-	TmuxSessionName        string    `json:"tmuxSessionName"`
-	Enabled                bool      `json:"enabled"`
-	RunningToRelax         bool      `json:"runningToRelax"`
-	RunningToError         bool      `json:"runningToError"`
-	UpdatedAt              time.Time `json:"updatedAt"`
+	UserKey                string `json:"userKey"`
+	ConnectionDefinitionID string `json:"connectionDefinitionId"`
+	TmuxSessionName        string `json:"tmuxSessionName"`
+	Enabled                bool   `json:"enabled"`
+	// Removed agent progress flags stay on disk and are ignored on load.
+	RunningToRelax bool      `json:"runningToRelax,omitempty"`
+	RunningToError bool      `json:"runningToError,omitempty"`
+	UpdatedAt      time.Time `json:"updatedAt"`
 }

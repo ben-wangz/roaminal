@@ -21,8 +21,9 @@ type notificationPreferenceRequest struct {
 	ConnectionDefinitionID string `json:"connectionDefinitionId"`
 	TmuxSessionName        string `json:"tmuxSessionName"`
 	Enabled                bool   `json:"enabled"`
-	RunningToRelax         bool   `json:"runningToRelax"`
-	RunningToError         bool   `json:"runningToError"`
+	// Removed agent progress flags stay accepted so older clients keep working.
+	RunningToRelax bool `json:"runningToRelax"`
+	RunningToError bool `json:"runningToError"`
 }
 
 type notificationPreferenceCollectionResponse struct {
@@ -49,7 +50,7 @@ func (s *Server) updateNotificationPreference(w http.ResponseWriter, r *http.Req
 	}
 	preference, err := s.notifications.SetPreference(r.Context(), notifications.PreferenceInput{
 		ConnectionDefinitionID: body.ConnectionDefinitionID, TmuxSessionName: body.TmuxSessionName,
-		Enabled: body.Enabled, RunningToRelax: body.RunningToRelax, RunningToError: body.RunningToError,
+		Enabled: body.Enabled,
 	})
 	if err != nil {
 		writeNotificationError(w, err)

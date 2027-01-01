@@ -45,15 +45,6 @@ connections, credential prompts, forwarding, and user-supplied remote
 commands; collector output is bounded, parsed from an allowlist, and never
 persisted. Metrics remain unknown when cgroup ownership cannot be established.
 
-Agent initialization normalizes the SSH endpoint in the backend and identifies
-the tmux target by its session name and runtime identity. The installed Agent
-component stores only private component metadata and per-runtime Agent state
-files under `$HOME/.roaminal/`, with state and lock files at `0600`. It performs
-no network access and receives no endpoint, connection, or credential
-configuration. The backend reads state files only through the live SSH
-connection instance, validates the tmux identity and monotonic index, and
-persists only the latest projection.
-
 FileSystem access is limited to backend-controlled probes and transfers below
 the resolved root. It has no arbitrary remote-command endpoint.
 

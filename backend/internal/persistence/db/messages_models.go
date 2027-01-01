@@ -68,7 +68,7 @@ func newMessageRow(record domain.MessageRecord) messageRow {
 }
 
 func (row messageRow) record() domain.MessageRecord {
-	return domain.MessageRecord{Sequence: uint64(row.Sequence), MessageDraft: row.Draft}
+	return domain.MessageRecord{Sequence: uint64(row.Sequence), MessageDraft: row.Draft.Clone()}
 }
 
 func lockMessageState(tx *gorm.DB) (messageStateRow, error) {

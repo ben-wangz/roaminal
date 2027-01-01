@@ -3,13 +3,17 @@ package db
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/ben-wangz/roaminal/backend/internal/definition"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
-const mutationKey = "active"
+const (
+	mutationKey        = "active"
+	optionStoreTimeout = 5 * time.Second
+)
 
 var (
 	errMutationPending       = errors.New("connection-definition mutation already pending")
@@ -25,12 +29,12 @@ var _ definition.MutationRepository = (*DefinitionMutations)(nil)
 
 func (s *Store) DefinitionMutations() *DefinitionMutations { return &DefinitionMutations{db: s.DB} }
 
-func agentOptionsModels() []any {
-	return []any{&agentEndpointRow{}, &connectionOptionRow{}, &definitionMutationRow{}}
+func optionModels() []any {
+	return []any{&connectionOptionRow{}, &definitionMutationRow{}}
 }
 
 func (r *DefinitionMutations) Pending() (definition.MutationIntent, bool, error) {
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	var row definitionMutationRow
 	err := r.db.WithContext(ctx).Where(&definitionMutationRow{Key: mutationKey}).Take(&row).Error
@@ -49,7 +53,7 @@ func (r *DefinitionMutations) Prepare(intent definition.MutationIntent) error {
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&row)
 	if result.Error != nil {
@@ -65,7 +69,7 @@ func (r *DefinitionMutations) Resolve(id string, decide func() (bool, error)) er
 	if !validMutationID(id) {
 		return errInvalidMutationIntent
 	}
-	ctx, cancel := context.WithTimeout(r.db.Statement.Context, agentOptionsTimeout)
+	ctx, cancel := context.WithTimeout(r.db.Statement.Context, optionStoreTimeout)
 	defer cancel()
 	var decisionErr error
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {

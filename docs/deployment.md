@@ -31,10 +31,7 @@ podman run --rm --name roaminal -p 9846:9846 \
 ```
 
 The root `.containerignore` excludes Git metadata, dependency directories,
-frontend build output, test reports, and logs from the build context. The image
-contains the compiled Agent component bundle under
-`/opt/roaminal/agents/hooks/codex`; do not depend on a host checkout at
-runtime.
+frontend build output, test reports, and logs from the build context.
 
 ## Kubernetes with Helm
 
@@ -166,7 +163,7 @@ storage that does not respond to cancellation can delay process exit.
    restart the local service) with the verified DB settings. Before reopening
    traffic, check `/healthz` (worker), `/readyz` (worker and database), login
    with the migrated TOTP enrollment if present, and local and SSH
-   connections. In rehearsal, also check retained layouts, Agent messages,
+   connections. In rehearsal, also check retained layouts, messages,
    push registration, interrupted uploads, and [TOTP reset](security.md#resetting-totp-enrollment)
    on disposable data. Old connection instances do not resume.
 

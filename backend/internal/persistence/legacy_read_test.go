@@ -19,7 +19,7 @@ func TestLegacyDiscovery(t *testing.T) {
 	if loc, err := FindLegacyLocation(state, ""); err != nil || loc.Present {
 		t.Fatalf("staging mistaken for records: %+v, %v", loc, err)
 	}
-	for _, rel := range []string{"agent-endpoints.json", "audit/connection-instances/draft/metadata.json", "uploads/upload-01.json"} {
+	for _, rel := range []string{"push-subscriptions.json", "audit/connection-instances/draft/metadata.json", "uploads/upload-01.json"} {
 		t.Run(rel, func(t *testing.T) {
 			state := t.TempDir()
 			inner := filepath.Join(state, "state")

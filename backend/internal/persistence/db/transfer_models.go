@@ -59,7 +59,6 @@ var transferTables = []transferTable{
 		order: "position", numericOrder: true, maxRows: persistence.MaxNotificationPreferences,
 		validate: validateTransferPreference, selectRow: omitTransferPosition,
 	},
-	transferRows[agentEndpointRow]{order: "key", validate: validateTransferAgent},
 	transferRows[connectionOptionRow]{order: "key", validate: validateTransferOption},
 }
 
@@ -150,11 +149,6 @@ func validateTransferPush(row *pushSubscriptionRow, _ *transferState) bool {
 
 func validateTransferPreference(row *notificationPreferenceRow, _ *transferState) bool {
 	return row.Position == 0 && persistence.ValidateNotificationPreference(row.record()) == nil
-}
-
-func validateTransferAgent(row *agentEndpointRow, _ *transferState) bool {
-	_, err := row.record()
-	return err == nil
 }
 
 func validateTransferOption(row *connectionOptionRow, _ *transferState) bool {

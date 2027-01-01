@@ -8,9 +8,9 @@ import (
 
 const maxConnectionLabelBytes = 128
 
-// IsSafeConnectionLabel accepts the user-facing alias used by notifications.
-// Endpoint, port, tmux, and Agent identifiers must never be represented by
-// this field.
+// IsSafeConnectionLabel accepts the user-facing alias used by messages and
+// notifications. Endpoint, port, and tmux identifiers must never be
+// represented by this field.
 func IsSafeConnectionLabel(value string) bool {
 	if value == "" || len([]byte(value)) > maxConnectionLabelBytes || !utf8.ValidString(value) {
 		return false
@@ -23,29 +23,29 @@ func IsSafeConnectionLabel(value string) bool {
 	return true
 }
 
-// MessageDraft is the internal write contract for a durable Agent message.
+// MessageDraft is the internal write contract for a durable message.
 // Endpoint and event identifiers never cross the HTTP presentation boundary.
+// Records persisted by earlier releases may carry additional agent fields;
+// decoding keeps unknown fields so existing history remains valid.
 type MessageDraft struct {
 	MessageID               string    `json:"messageId"`
 	IdempotencyKey          string    `json:"idempotencyKey"`
 	Kind                    string    `json:"kind"`
 	Severity                string    `json:"severity"`
-	AgentType               string    `json:"agentType"`
-	PresentationKey         string    `json:"presentationKey"`
 	OccurredAt              time.Time `json:"occurredAt"`
 	ReceivedAt              time.Time `json:"receivedAt"`
-	EndpointKey             string    `json:"endpointKey"`
 	FallbackLabel           string    `json:"fallbackLabel"`
 	ConnectionLabel         string    `json:"connectionLabel,omitempty"`
 	TmuxSessionName         string    `json:"tmuxSessionName"`
-	TmuxSessionID           string    `json:"tmuxSessionId"`
-	TmuxSessionCreated      int64     `json:"tmuxSessionCreated"`
 	ConnectionInstanceIDs   []string  `json:"connectionInstanceIds,omitempty"`
 	ConnectionDefinitionIDs []string  `json:"connectionDefinitionIds,omitempty"`
-	AgentStateFrom          string    `json:"agentStateFrom,omitempty"`
-	AgentStateTo            string    `json:"agentStateTo,omitempty"`
-	AgentRuntimeID          string    `json:"agentRuntimeId,omitempty"`
-	AgentStateIndex         uint64    `json:"agentStateIndex,omitempty"`
+}
+
+// Clone returns a draft whose slices do not alias the receiver.
+func (d MessageDraft) Clone() MessageDraft {
+	d.ConnectionInstanceIDs = append([]string(nil), d.ConnectionInstanceIDs...)
+	d.ConnectionDefinitionIDs = append([]string(nil), d.ConnectionDefinitionIDs...)
+	return d
 }
 
 // MessageRecord is the persisted form of a message with its monotonic
@@ -53,6 +53,23 @@ type MessageDraft struct {
 type MessageRecord struct {
 	MessageDraft
 	Sequence uint64 `json:"sequence"`
+}
+
+// Text is the presentation text shown for a message. Agent progress
+// messages recorded by earlier releases stay readable in message history.
+func (r MessageRecord) Text() string {
+	switch r.Kind {
+	case "agent_reporting_ready":
+		return "Codex reporting connected"
+	case "codex_turn_completed":
+		return "Codex turn finished"
+	case "codex_turn_failed":
+		return "Codex turn failed"
+	case "agent_state_transition":
+		return "Agent state changed"
+	default:
+		return "Message"
+	}
 }
 
 type MessagePage struct {

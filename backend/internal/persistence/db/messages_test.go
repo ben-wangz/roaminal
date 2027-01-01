@@ -14,11 +14,10 @@ import (
 
 func messageDraft(index int, received time.Time) domain.MessageDraft {
 	return domain.MessageDraft{
-		MessageID: fmt.Sprintf("message-%d", index), IdempotencyKey: fmt.Sprintf("agent\x00%d", index),
-		Kind: "agent_state_transition", Severity: "success", AgentType: "codex", PresentationKey: "agent_state_transition",
-		OccurredAt: received.Add(-8 * 24 * time.Hour), ReceivedAt: received, EndpointKey: "endpoint", FallbackLabel: "tmux:team",
-		TmuxSessionName: "team", TmuxSessionID: "$0", TmuxSessionCreated: 1,
-		AgentStateFrom: "running", AgentStateTo: "relax", AgentRuntimeID: "agent", AgentStateIndex: uint64(index),
+		MessageID: fmt.Sprintf("message-%d", index), IdempotencyKey: fmt.Sprintf("event\x00%d", index),
+		Kind: "connection_notice", Severity: "success",
+		OccurredAt: received.Add(-8 * 24 * time.Hour), ReceivedAt: received, FallbackLabel: "tmux:team",
+		TmuxSessionName:       "team",
 		ConnectionInstanceIDs: []string{"instance"}, ConnectionDefinitionIDs: []string{"definition"},
 	}
 }

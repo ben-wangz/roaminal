@@ -61,11 +61,6 @@ func (s *Server) newAPIRouter() http.Handler {
 		http.MethodGet:    s.authenticatedRoute(s.getConnectionInstance),
 		http.MethodDelete: s.authenticatedRoute(s.deleteConnectionInstance),
 	})
-	mux.Handle(api.HTTPPrefix+"/connection-instances/{connectionInstanceId}/agent", protected(http.MethodGet, s.agentSummary))
-	mux.Handle(api.HTTPPrefix+"/connection-instances/{connectionInstanceId}/agent/initializations", methodRoute{
-		http.MethodPost: s.authenticatedRoute(s.startAgentInitialization),
-	})
-	mux.Handle(api.HTTPPrefix+"/agent/initializations/{initializationId}", protected(http.MethodGet, s.getAgentInitialization))
 	mux.Handle(api.HTTPPrefix+"/connection-instances/order", protected(http.MethodPut, s.reorderConnectionInstances))
 	mux.Handle(api.HTTPPrefix+"/connection-instance-groups", methodRoute{
 		http.MethodGet:  s.authenticatedRoute(s.listConnectionInstanceGroups),
@@ -106,6 +101,5 @@ func (s *Server) newAPIRouter() http.Handler {
 	mux.Handle(api.HTTPPrefix+"/ssh-key-generations", protected(http.MethodPost, s.generateSSHKey))
 	mux.Handle(api.WebSocketPrefix+"/connection-instances/{connectionInstanceId}", plain(http.MethodGet, s.websocket))
 	mux.Handle(api.WebSocketPrefix+"/connection-launches/{launchId}", plain(http.MethodGet, s.websocket))
-	mux.Handle(api.WebSocketPrefix+"/browser", plain(http.MethodGet, s.browserWebsocket))
 	return mux
 }

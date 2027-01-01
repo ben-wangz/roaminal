@@ -9,7 +9,7 @@
 # Jobs mirror .github/workflows/lint.yaml:
 #   1. apt native deps  (build-essential, pkg-config, libvips-dev, postgresql, openssl)
 #   2. postgres contract tests  (.github/scripts/test-postgres.sh)
-#   3. forgekit lint  (lint.yaml: go, codex hooks, backend, npm, helm, YAML)
+#   3. forgekit lint  (lint.yaml: go, backend, npm, helm, YAML)
 # Toolchain is provisioned idempotently by scripts/local-ci-tools.sh.
 
 set -euo pipefail

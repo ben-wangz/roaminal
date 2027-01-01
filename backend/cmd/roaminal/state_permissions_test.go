@@ -43,11 +43,11 @@ func TestPrepareStateOnlyChangesKnownPrivatePaths(t *testing.T) {
 	state := filepath.Join(volume, "state")
 	id := "10000000-0000-4000-8000-000000000000"
 	private := []string{"2fa-secret", "auth-sessions.json", "definition-mutation.json", "state/2fa-secret", "state/auth-sessions.json",
-		"state/messages.json", "agent-endpoints.json", "push-subscriptions.json", "notification-preferences.json",
+		"state/messages.json", "push-subscriptions.json", "notification-preferences.json",
 		"state/connection-instances/" + id + "/metadata.json", "state/audit/connection-instances/" + id + "/terminal.snapshot",
 		"sessions/" + id + ".json", "sessions/" + id + ".snapshot", "uploads/job-fixture.json",
 		"db/roaminal.sqlite3-journal", "db/roaminal.sqlite3-wal", "db/roaminal.sqlite3-shm"}
-	unchanged := []string{"ssh-connection-options.yaml", "db/other", "../ssh/config", "sessions/quarantine.json", "uploads/upload-staging/content"}
+	unchanged := []string{"ssh-connection-options.yaml", "db/other", "../ssh/config", "sessions/quarantine.json", "uploads/upload-staging/content", "agent-endpoints.json"}
 	for _, name := range append(append([]string{}, private...), unchanged...) {
 		path := filepath.Join(state, name)
 		requireRuntimeSuccess(t, os.MkdirAll(filepath.Dir(path), 0o700))

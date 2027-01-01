@@ -14,7 +14,7 @@ import (
 
 func preferenceFixture(i int) domain.NotificationPreference {
 	return domain.NotificationPreference{UserKey: strings.Repeat("a", 64), ConnectionDefinitionID: fmt.Sprintf("definition-%d", i),
-		TmuxSessionName: "team", Enabled: true, RunningToRelax: true, RunningToError: true,
+		TmuxSessionName: "team", Enabled: true,
 		UpdatedAt: time.Now().UTC().Truncate(time.Second).Add(987654321)}
 }
 
@@ -24,7 +24,7 @@ func TestSQLiteNotificationPreferenceRepository(t *testing.T) {
 	s = reopenMessageNotificationStore(t, c)
 	seed := preferenceFixture(1)
 	got, exists, err := s.GetNotificationPreference(context.Background(), seed.UserKey, seed.ConnectionDefinitionID, seed.TmuxSessionName)
-	if err != nil || !exists || got.Enabled || got.RunningToError || got.RunningToRelax || got.UpdatedAt.Nanosecond() != seed.UpdatedAt.Nanosecond() {
+	if err != nil || !exists || got.Enabled || got.UpdatedAt.Nanosecond() != seed.UpdatedAt.Nanosecond() {
 		t.Fatalf("reopened preference exists = %t, err = %v", exists, err)
 	}
 }
@@ -47,7 +47,7 @@ func testNotificationPreferenceRepository(t *testing.T, s *Store) {
 	}); err == nil {
 		t.Fatal("overwrote existing preferences on import")
 	}
-	a.Enabled, a.RunningToRelax, a.RunningToError = false, false, false
+	a.Enabled = false
 	a.UpdatedAt = a.UpdatedAt.Add(time.Minute)
 	if got, err := s.UpsertNotificationPreference(ctx, a); err != nil || got != a {
 		t.Fatalf("replace notification flags: err = %v", err)

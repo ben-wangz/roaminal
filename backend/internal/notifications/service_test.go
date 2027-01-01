@@ -63,7 +63,7 @@ func TestServiceRegistersAndSendsSafePayload(t *testing.T) {
 	if err := json.Unmarshal(call.payload, &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload["messageId"] != "message-1" || payload["body"] != "pve-roaminal: Agent state: running -> relax" || payload["severity"] != "success" {
+	if payload["messageId"] != "message-1" || payload["body"] != "pve-roaminal: Message" || payload["severity"] != "success" {
 		t.Fatalf("unexpected payload: %s", call.payload)
 	}
 	if string(call.payload) == input.Endpoint || string(call.payload) == input.AuthKey || string(call.payload) == input.P256dhKey {
@@ -215,18 +215,16 @@ func TestServiceSuppressesUnsupportedTransitionsAndPreferences(t *testing.T) {
 	if _, err := service.SetPreference(context.Background(), PreferenceInput{ConnectionDefinitionID: "definition-1", TmuxSessionName: "team", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
-	nonEligible := completedRecord()
-	nonEligible.AgentStateFrom = "relax"
-	nonEligible.AgentStateTo = "running"
-	service.Notify(nonEligible)
-	legacy := completedRecord()
-	legacy.Kind = "codex_turn_completed"
-	service.Notify(legacy)
+	for _, kind := range []string{"agent_reporting_ready", "codex_turn_completed", "codex_turn_failed", "agent_state_transition"} {
+		legacy := completedRecord()
+		legacy.Kind = kind
+		service.Notify(legacy)
+	}
 	if err := service.Wait(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if sender.calls() != 0 {
-		t.Fatalf("unsupported transitions were delivered: %d", sender.calls())
+		t.Fatalf("removed agent notifications were delivered: %d", sender.calls())
 	}
 	if _, err := service.SetPreference(context.Background(), PreferenceInput{ConnectionDefinitionID: "definition-1", TmuxSessionName: "team", Enabled: false}); err != nil {
 		t.Fatal(err)

@@ -13,9 +13,10 @@ import (
 )
 
 // Notify is deliberately non-blocking. Message persistence has already
-// succeeded by the time this method is called.
+// succeeded by the time this method is called. Agent progress messages
+// recorded by earlier releases are never delivered.
 func (s *Service) Notify(record domain.MessageRecord) {
-	if s == nil || !eligible(record.Kind) || !s.enabled || s.repository == nil {
+	if s == nil || isAgentProgress(record.Kind) || !s.enabled || s.repository == nil {
 		return
 	}
 	payload, err := notificationPayload(record)
@@ -184,23 +185,21 @@ func (s *Service) Close() error {
 	return nil
 }
 
-func eligible(kind string) bool {
-	return kind == "agent_state_transition"
+func isAgentProgress(kind string) bool {
+	switch kind {
+	case "agent_reporting_ready", "codex_turn_completed", "codex_turn_failed", "agent_state_transition":
+		return true
+	}
+	return false
 }
 
 func allowsPreference(record domain.MessageRecord, preferences map[string]domain.NotificationPreference) bool {
-	if record.Kind != "agent_state_transition" || record.AgentStateFrom != "running" {
+	if record.TmuxSessionName == "" {
 		return false
 	}
 	for _, definitionID := range record.ConnectionDefinitionIDs {
 		preference, ok := preferences[definitionID+"\x00"+record.TmuxSessionName]
-		if !ok || !preference.Enabled {
-			continue
-		}
-		if record.AgentStateTo == "relax" && preference.RunningToRelax {
-			return true
-		}
-		if record.AgentStateTo == "error" && preference.RunningToError {
+		if ok && preference.Enabled {
 			return true
 		}
 	}
@@ -215,7 +214,7 @@ type notificationPayloadData struct {
 }
 
 func notificationPayload(record domain.MessageRecord) ([]byte, error) {
-	body := "Agent state: " + record.AgentStateFrom + " -> " + record.AgentStateTo
+	body := record.Text()
 	if label := strings.TrimSpace(record.ConnectionLabel); domain.IsSafeConnectionLabel(label) {
 		body = label + ": " + body
 	}

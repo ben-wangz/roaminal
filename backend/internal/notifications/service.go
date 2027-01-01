@@ -76,16 +76,12 @@ type Preference struct {
 	ConnectionDefinitionID string `json:"connectionDefinitionId"`
 	TmuxSessionName        string `json:"tmuxSessionName"`
 	Enabled                bool   `json:"enabled"`
-	RunningToRelax         bool   `json:"runningToRelax"`
-	RunningToError         bool   `json:"runningToError"`
 }
 
 type PreferenceInput struct {
 	ConnectionDefinitionID string
 	TmuxSessionName        string
 	Enabled                bool
-	RunningToRelax         bool
-	RunningToError         bool
 }
 
 type notificationJob struct {

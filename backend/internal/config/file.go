@@ -21,10 +21,18 @@ func loadFile(path string) (fileConfig, bool, error) {
 		return fileConfig{}, false, fmt.Errorf("parse config: %w", err)
 	}
 	for key := range raw {
-		if !allowedFileKeys[key] {
+		if !allowedFileKeys[key] && !removedFileKeys[key] {
 			return fileConfig{}, false, fmt.Errorf("unknown config field %q", key)
 		}
 	}
+	for key := range removedFileKeys {
+		delete(raw, key)
+	}
+	known, err := json.Marshal(raw)
+	if err != nil {
+		return fileConfig{}, false, fmt.Errorf("parse config: %w", err)
+	}
+	data = known
 	var values fileConfig
 	if err := json.Unmarshal(data, &values); err != nil {
 		return fileConfig{}, false, fmt.Errorf("decode config: %w", err)
@@ -89,18 +97,6 @@ func applyFile(c *Config, v fileConfig) error {
 	}
 	if v.FrontendDir != nil {
 		c.FrontendDir = *v.FrontendDir
-	}
-	if v.BrowserEnabled != nil {
-		c.BrowserEnabled = *v.BrowserEnabled
-	}
-	if v.BrowserWorkerPath != nil {
-		c.BrowserWorkerPath = *v.BrowserWorkerPath
-	}
-	if v.BrowserChromiumPath != nil {
-		c.BrowserChromiumPath = *v.BrowserChromiumPath
-	}
-	if v.AgentHooksDir != nil {
-		c.AgentHooksDir = *v.AgentHooksDir
 	}
 	if v.WebPushVAPIDPublicKey != nil {
 		c.WebPushVAPIDPublicKey = *v.WebPushVAPIDPublicKey

@@ -22,8 +22,6 @@ type notificationPreferenceRow struct {
 	ConnectionDefinitionID string    `gorm:"not null;size:256;uniqueIndex:idx_notification_preference"`
 	TmuxSessionName        string    `gorm:"not null;size:64;uniqueIndex:idx_notification_preference"`
 	Enabled                bool      `gorm:"not null"`
-	RunningToRelax         bool      `gorm:"not null"`
-	RunningToError         bool      `gorm:"not null"`
 	Updated                time.Time `gorm:"column:updated_at;type:text;serializer:json;not null"`
 }
 
@@ -31,14 +29,12 @@ func (notificationPreferenceRow) TableName() string { return "notification_prefe
 
 func newNotificationPreferenceRow(value domain.NotificationPreference) notificationPreferenceRow {
 	return notificationPreferenceRow{UserKey: value.UserKey, ConnectionDefinitionID: value.ConnectionDefinitionID,
-		TmuxSessionName: value.TmuxSessionName, Enabled: value.Enabled, RunningToRelax: value.RunningToRelax,
-		RunningToError: value.RunningToError, Updated: value.UpdatedAt}
+		TmuxSessionName: value.TmuxSessionName, Enabled: value.Enabled, Updated: value.UpdatedAt}
 }
 
 func (row notificationPreferenceRow) record() domain.NotificationPreference {
 	return domain.NotificationPreference{UserKey: row.UserKey, ConnectionDefinitionID: row.ConnectionDefinitionID,
-		TmuxSessionName: row.TmuxSessionName, Enabled: row.Enabled, RunningToRelax: row.RunningToRelax,
-		RunningToError: row.RunningToError, UpdatedAt: row.Updated}
+		TmuxSessionName: row.TmuxSessionName, Enabled: row.Enabled, UpdatedAt: row.Updated}
 }
 
 func preferenceKey(userKey, definitionID, tmuxName string) clause.Expression {
@@ -89,7 +85,7 @@ func (s *Store) UpsertNotificationPreference(ctx context.Context, value domain.N
 		switch {
 		case err == nil:
 			// Explicit fields include false values without moving the row.
-			if err := tx.Model(&current).Select("Enabled", "RunningToRelax", "RunningToError", "Updated").Updates(&row).Error; err != nil {
+			if err := tx.Model(&current).Select("Enabled", "Updated").Updates(&row).Error; err != nil {
 				return errPreferenceRepository
 			}
 		case errors.Is(err, gorm.ErrRecordNotFound):

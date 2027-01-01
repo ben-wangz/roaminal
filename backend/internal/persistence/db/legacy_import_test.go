@@ -172,7 +172,7 @@ func testLegacyImport(t *testing.T, s *Store, nested bool) {
 func assertDecodedLegacyFixture(t *testing.T, data persistence.LegacyData) {
 	t.Helper()
 	if data.Enrollment == nil || data.Enrollment.LastAcceptedTimeStep != 81 || len(data.Auth) != 1 || data.Auth[0].ID != sampleAuth().ID ||
-		len(data.Layouts) != 1 || len(data.Instances) != 4 || len(data.Endpoints) != 2 || len(data.Options) != 1 ||
+		len(data.Layouts) != 1 || len(data.Instances) != 4 || len(data.Options) != 1 ||
 		len(data.Uploads) != 1 || len(data.Messages) != 2 || len(data.Subscriptions) != 2 || len(data.Preferences) != 2 {
 		t.Fatal("legacy inspection lost records or revived a revoked login session")
 	}

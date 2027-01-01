@@ -81,7 +81,6 @@ func TestAuthUnavailableHTTPContractAndSocketSignal(t *testing.T) {
 		t.Fatal("protected socket watcher was not canceled on the failed read")
 	}
 	assertUnavailable(t, http.MethodGet, "/api/v2/heartbeat", nil)
-	assertUnavailable(t, http.MethodGet, "/ws/v2/browser", nil)
 	assertUnavailable(t, http.MethodGet, "/ws/v2/connection-instances/test", nil)
 	refreshBody, err := json.Marshal(map[string]string{"refreshToken": tokens.RefreshToken})
 	if err != nil {

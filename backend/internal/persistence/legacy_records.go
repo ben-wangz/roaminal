@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ben-wangz/roaminal/backend/internal/agent"
 	"github.com/ben-wangz/roaminal/backend/internal/domain"
 )
 
@@ -32,15 +31,7 @@ func (r legacyReader) readRecords(root string, out *LegacyData) error {
 		return err
 	}
 	out.Preferences = preferences.Preferences
-	data, err := r.read(filepath.Join(root, "agent-endpoints.json"), legacyJSONMax, true)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return errors.New("unreadable legacy agent-endpoints.json")
-	}
-	out.Endpoints, err = agent.DecodeLegacyEndpoints(data)
-	return err
+	return nil
 }
 
 func (r legacyReader) readUploads(root string, out *LegacyData) error {

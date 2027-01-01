@@ -42,18 +42,9 @@ func (s *Service) SetPreference(ctx context.Context, input PreferenceInput) (Pre
 	if !validPreferenceText(input.ConnectionDefinitionID, maxPreferenceDefinitionIDBytes) || !validTmuxSessionName(input.TmuxSessionName) {
 		return Preference{}, ErrInvalidPreference
 	}
-	_, ok, err := s.preferences.GetNotificationPreference(ctx, s.userKey, input.ConnectionDefinitionID, input.TmuxSessionName)
-	if err != nil {
-		return Preference{}, ErrPreferenceStoreUnavailable
-	}
-	if !ok && input.Enabled && !input.RunningToRelax && !input.RunningToError {
-		input.RunningToRelax = true
-		input.RunningToError = true
-	}
 	record, err := s.preferences.UpsertNotificationPreference(ctx, domain.NotificationPreference{
 		UserKey: s.userKey, ConnectionDefinitionID: input.ConnectionDefinitionID, TmuxSessionName: input.TmuxSessionName,
-		Enabled: input.Enabled, RunningToRelax: input.RunningToRelax, RunningToError: input.RunningToError,
-		UpdatedAt: s.clock.Now().UTC(),
+		Enabled: input.Enabled, UpdatedAt: s.clock.Now().UTC(),
 	})
 	if err != nil {
 		return Preference{}, ErrPreferenceStoreUnavailable
@@ -66,8 +57,6 @@ func publicPreference(value domain.NotificationPreference) Preference {
 		ConnectionDefinitionID: value.ConnectionDefinitionID,
 		TmuxSessionName:        value.TmuxSessionName,
 		Enabled:                value.Enabled,
-		RunningToRelax:         value.RunningToRelax,
-		RunningToError:         value.RunningToError,
 	}
 }
 

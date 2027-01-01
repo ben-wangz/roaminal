@@ -21,10 +21,6 @@ Roaminal fields are accepted. Durations use Go syntax.
 | `authRefreshTTL` | `--auth-refresh-ttl` | `ROAMINAL_AUTH_REFRESH_TTL` | `2160h` |
 | `authMaxAttempts` | `--auth-max-attempts` | `ROAMINAL_AUTH_MAX_ATTEMPTS` | `30` |
 | `clientDiagnosticsEnabled` | `--client-diagnostics=<bool>` | `ROAMINAL_CLIENT_DIAGNOSTICS_ENABLED` | `true` |
-| `browserEnabled` | `--browser-enabled=<bool>` | `ROAMINAL_BROWSER_ENABLED` | `false` |
-| `browserWorkerPath` | `--browser-worker-path` | `ROAMINAL_BROWSER_WORKER_PATH` | `/opt/roaminal/browser-worker/index.mjs` |
-| `browserChromiumPath` | `--browser-chromium-path` | `ROAMINAL_BROWSER_CHROMIUM_PATH` | `/usr/bin/chromium` |
-| `agentHooksDir` | `--agent-hooks-dir` | `ROAMINAL_AGENT_HOOKS_DIR` | `/opt/roaminal/agents/hooks` |
 | `webPushVapidPublicKey` | `--web-push-vapid-public-key` | `ROAMINAL_WEB_PUSH_VAPID_PUBLIC_KEY` | empty; disables Web Push when all three fields are empty |
 | `webPushVapidPrivateKey` | `--web-push-vapid-private-key` | `ROAMINAL_WEB_PUSH_VAPID_PRIVATE_KEY` | empty |
 | `webPushSubject` | `--web-push-subject` | `ROAMINAL_WEB_PUSH_SUBJECT` | empty |
@@ -69,21 +65,22 @@ credential rotation, the Secret update, and a controlled restart. See the
 [Chart database options](../chart/README.md#database).
 
 The database stores login sessions and TOTP enrollment, workspace layouts,
-connection instance records and snapshots (including audit copies), Agent
-projections, messages, notification records, upload job records, and Roaminal's
-SSH connection options. Keep `$HOME/.roaminal` durable with either driver: it
+connection instance records and snapshots (including audit copies), messages,
+notification records, upload job records, and Roaminal's SSH connection
+options. Keep `$HOME/.roaminal` durable with either driver: it
 contains `database-binding.json`, local configuration, bounded browser
 diagnostics, and temporary upload staging. The state directory must be writable
 by the runtime user, not by other users. Native SSH config and keys stay under
-`~/.ssh/`; workspace files remain on their own mount. Chromium profiles are
-temporary under `/tmp`. See [backup and recovery](backup-recovery.md).
+`~/.ssh/`; workspace files remain on their own mount. See
+[backup and recovery](backup-recovery.md).
+
+Existing config files may still carry `browserEnabled`,
+`browserWorkerPath`, `browserChromiumPath`, or `agentHooksDir` from earlier
+releases; those keys are ignored. The remote browser and agent hook features
+were removed, so their command-line flags and environment variables are no
+longer recognized.
 
 ## Feature configuration
-
-The Agent component bundle directory is read-only input to Agent initialization
-and normally comes from the container image. The installed component uses only
-the remote user's local `$HOME/.roaminal/` state, lock, and diagnostic paths;
-no server URL or connection-specific configuration is required.
 
 Web Push is disabled unless `webPushVapidPublicKey`,
 `webPushVapidPrivateKey`, and `webPushSubject` are configured together. For

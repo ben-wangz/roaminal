@@ -48,12 +48,14 @@ func TestSQLiteDatabaseTransferRollback(t *testing.T) {
 func malformedMessageTransfer(t *testing.T, backup []byte) []byte {
 	t.Helper()
 	bad := bytes.Clone(backup)
-	needle := []byte(`"agentType":"codex"`)
+	needle := []byte(`"ReceivedNano":`)
 	offset := bytes.Index(bad, needle)
 	if offset < 0 {
 		t.Fatal("missing fixture message")
 	}
-	bad[offset+len(needle)-2] = 'y'
+	// The row still decodes and its checksum matches, but the mirrored
+	// timestamp column no longer matches the draft.
+	bad[offset+len(needle)] = '9'
 	body := bad[:len(bad)-sha256.Size]
 	digest := sha256.Sum256(body)
 	copy(bad[len(body):], digest[:])

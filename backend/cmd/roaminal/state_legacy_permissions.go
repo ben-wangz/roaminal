@@ -24,7 +24,7 @@ func preparePrivateLegacyFiles(state *os.Root) error {
 }
 
 func prepareLegacyRoot(root *os.Root) error {
-	if err := prepareStateFiles(root, "2fa-secret", "auth-sessions.json", "messages.json", "agent-endpoints.json", "push-subscriptions.json", "notification-preferences.json"); err != nil {
+	if err := prepareStateFiles(root, "2fa-secret", "auth-sessions.json", "messages.json", "push-subscriptions.json", "notification-preferences.json"); err != nil {
 		return err
 	}
 	if err := prepareLegacyInstances(root); err != nil {

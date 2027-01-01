@@ -13,7 +13,6 @@ const (
 	DefaultAuthAccessTTL                    = 15 * time.Minute
 	DefaultAuthRefreshTTL                   = 2160 * time.Hour
 	DefaultAuthMaxAttempts                  = 30
-	DefaultAgentHooksDir                    = "/opt/roaminal/agents/hooks"
 	DefaultFilesystemImagePreviewCacheDir   = "/var/cache/roaminal/filesystem-image-previews"
 	DefaultFilesystemImagePreviewCacheMiB   = 128
 	DefaultFilesystemImagePreviewMaxAge     = 24 * time.Hour
@@ -29,8 +28,6 @@ const (
 	DefaultWorkerHandshake                  = 5 * time.Second
 	DefaultWorkerControl                    = 30 * time.Second
 	DefaultWorkerStall                      = 10 * time.Second
-	DefaultBrowserWorkerPath                = "/opt/roaminal/browser-worker/index.mjs"
-	DefaultBrowserChromiumPath              = "/usr/bin/chromium"
 )
 
 type Config struct {
@@ -50,13 +47,9 @@ type Config struct {
 	ClientDiagnosticsEnabled                   bool
 	StateDir                                   string
 	WorkerPath                                 string
-	BrowserEnabled                             bool
-	BrowserWorkerPath                          string
-	BrowserChromiumPath                        string
 	FrontendDir                                string
 	Version                                    string
 	PasswordGenerated                          bool
-	AgentHooksDir                              string
 	WebPushVAPIDPublicKey                      string
 	WebPushVAPIDPrivateKey                     string
 	WebPushSubject                             string
@@ -89,10 +82,6 @@ type fileConfig struct {
 	AuthMaxAttempts                            *int    `json:"authMaxAttempts"`
 	ClientDiagnosticsEnabled                   *bool   `json:"clientDiagnosticsEnabled"`
 	FrontendDir                                *string `json:"frontendDir"`
-	BrowserEnabled                             *bool   `json:"browserEnabled"`
-	BrowserWorkerPath                          *string `json:"browserWorkerPath"`
-	BrowserChromiumPath                        *string `json:"browserChromiumPath"`
-	AgentHooksDir                              *string `json:"agentHooksDir"`
 	WebPushVAPIDPublicKey                      *string `json:"webPushVapidPublicKey"`
 	WebPushVAPIDPrivateKey                     *string `json:"webPushVapidPrivateKey"`
 	WebPushSubject                             *string `json:"webPushSubject"`
@@ -109,13 +98,17 @@ type fileConfig struct {
 	FilesystemImagePreviewConversionTimeout    *string `json:"filesystemImagePreviewConversionTimeout"`
 }
 
+// removedFileKeys are configuration fields of removed features. Existing
+// config files that still carry them start normally; the values are ignored.
+var removedFileKeys = map[string]bool{
+	"browserEnabled": true, "browserWorkerPath": true, "browserChromiumPath": true, "agentHooksDir": true,
+}
+
 var allowedFileKeys = map[string]bool{
 	"host": true, "port": true, "password": true, "websocketPingInterval": true,
 	"scrollbackLines": true, "maxConnectionInstances": true, "maxClientsPerConnectionInstance": true,
 	"debug": true, "acceptTerms": true, "initialCwd": true, "authAccessTTL": true,
 	"authRefreshTTL": true, "authMaxAttempts": true, "clientDiagnosticsEnabled": true, "frontendDir": true,
-	"browserEnabled": true, "browserWorkerPath": true, "browserChromiumPath": true,
-	"agentHooksDir":         true,
 	"webPushVapidPublicKey": true, "webPushVapidPrivateKey": true, "webPushSubject": true,
 	"filesystemImagePreviewCacheDir": true, "filesystemImagePreviewCacheTargetMiB": true,
 	"filesystemImagePreviewCacheMaxAge": true, "filesystemImagePreviewCacheCleanupInterval": true,

@@ -107,28 +107,30 @@ func TestCanonicalConfigRejectsUnknownFields(t *testing.T) {
 	}
 }
 
-func TestAgentHooksDirectoryLoadsFromEnvironmentAndArguments(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("ROAMINAL_CWD", t.TempDir())
+func TestRemovedFeatureConfigIsToleratedFromFileAndIgnoredFromEnvironment(t *testing.T) {
+	home := t.TempDir()
+	cwd := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("ROAMINAL_CWD", cwd)
 	t.Setenv("ROAMINAL_ACCEPT_TERMS", "true")
 	t.Setenv("ROAMINAL_PASSWORD", "secret")
-	t.Setenv("ROAMINAL_AGENT_HOOKS_DIR", "/tmp/agent-bundle")
+	t.Setenv("ROAMINAL_BROWSER_ENABLED", "true")
+	t.Setenv("ROAMINAL_BROWSER_WORKER_PATH", "/tmp/removed-browser-worker.mjs")
+	t.Setenv("ROAMINAL_BROWSER_CHROMIUM_PATH", "/tmp/removed-chromium")
+	t.Setenv("ROAMINAL_AGENT_HOOKS_DIR", "/tmp/removed-agent-hooks")
+	if err := os.MkdirAll(filepath.Join(home, ".roaminal"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	content := `{"browserEnabled":true,"browserWorkerPath":"/tmp/worker.mjs","browserChromiumPath":"/tmp/chromium","agentHooksDir":"/tmp/hooks","port":9847}`
+	if err := os.WriteFile(filepath.Join(home, ".roaminal", "config.json"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	c, err := Load(nil)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("old config keys must be ignored: %v", err)
 	}
-	if c.AgentHooksDir != "/tmp/agent-bundle" {
-		t.Fatalf("unexpected agent config: %+v", c)
-	}
-	if err := os.Unsetenv("ROAMINAL_AGENT_HOOKS_DIR"); err != nil {
-		t.Fatal(err)
-	}
-	c, err = Load([]string{"--agent-hooks-dir=/tmp/override-agent-bundle"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.AgentHooksDir != "/tmp/override-agent-bundle" {
-		t.Fatalf("unexpected CLI agent config: %+v", c)
+	if c.Port != 9847 {
+		t.Fatalf("remaining config fields were not applied: %+v", c)
 	}
 }
 

@@ -51,7 +51,7 @@ func FindLegacyLocation(stateDir, explicitRoot string) (LegacyLocation, error) {
 }
 
 var legacyRecordFiles = []string{
-	"auth-sessions.json", "2fa-secret", "workspace-layouts.json", "agent-endpoints.json", "messages.json", "push-subscriptions.json", "notification-preferences.json",
+	"auth-sessions.json", "2fa-secret", "workspace-layouts.json", "messages.json", "push-subscriptions.json", "notification-preferences.json",
 }
 
 func legacyDataAt(root string) (bool, error) {

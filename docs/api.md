@@ -32,19 +32,16 @@ expired, or revoked refresh tokens still return `401`.
 | DELETE | `/api/v2/auth/sessions/:authSessionId` | Revoke one login session |
 | POST | `/api/v2/auth/logout-others` | Revoke other login sessions |
 | GET/POST | `/api/v2/heartbeat` | Read instances or submit resize updates |
-| GET | `/api/v2/messages` | Read the authenticated operator's Agent message history |
-| PUT | `/api/v2/messages/read-state` | Advance the account-wide Agent message read cursor |
+| GET | `/api/v2/messages` | Read the authenticated operator's message history |
+| PUT | `/api/v2/messages/read-state` | Advance the account-wide message read cursor |
 | GET | `/api/v2/notifications/config` | Read authenticated Web Push availability and the public VAPID key |
-| GET/PUT | `/api/v2/notifications/preferences` | Read or update per-connection browser notification preferences |
+| GET/PUT | `/api/v2/notifications/preferences` | Read or update per-connection browser notification preferences (removed `runningToRelax` and `runningToError` request fields are ignored) |
 | PUT | `/api/v2/notifications/subscription` | Register or replace the current browser's Web Push subscription |
 | DELETE | `/api/v2/notifications/subscription/:subscriptionId` | Remove one current login-session Web Push subscription |
 | DELETE | `/api/v2/notifications/subscriptions` | Remove all current login-session Web Push subscriptions |
 | GET/POST | `/api/v2/connection-instances` | List or create local/remote instances |
 | PUT | `/api/v2/connection-instances/order` | Save the current login session's sidebar order |
 | GET | `/api/v2/connection-instances/:connectionInstanceId` | Inspect an active instance |
-| GET | `/api/v2/connection-instances/:connectionInstanceId/agent` | Read Agent support, binding, and status |
-| POST | `/api/v2/connection-instances/:connectionInstanceId/agent/initializations` | Start or join Agent component initialization |
-| GET | `/api/v2/agent/initializations/:initializationId` | Poll Agent initialization |
 | PATCH | `/api/v2/connection-instances/:connectionInstanceId/title` | Set or clear a title |
 | DELETE | `/api/v2/connection-instances/:connectionInstanceId` | Retire an active instance |
 | GET | `/api/v2/connection-instances/:connectionInstanceId/remote-monitor` | Monitor a live SSH transport |
@@ -100,34 +97,21 @@ ControlMaster. Remote-monitor responses expose status, freshness, RTT, and
 scoped CPU, memory, uptime, load, and disk values.
 
 Heartbeat responses include a top-level `messageState` projection with the
-current message revision, latest sequence, and unread count. Each connection
-instance also contains the latest cached Agent projection and synchronization
-metadata. Heartbeat never performs remote Agent reads. Message history is
+current message revision, latest sequence, and unread count. Message history is
 newest-first and accepts an opaque `before` cursor; it is retained for at most
 500 records or seven days. Read state is advanced monotonically with
 `{"readThroughSequence":123}`. Message responses contain presentation-safe
 metadata only; provider session IDs, tmux socket fingerprints, credentials,
 endpoint keys, and remote state history are not returned.
 
-The Agent checkpoint and its transition message commit together. After commit,
-Web Push can send a newly recorded transition allowed by the matching
-connection preference: `running -> relax` or `running -> error`. Push delivery
-is best effort. The message center shows all standard state transitions. The
-server keeps subscription endpoints and encryption keys private. The browser's global notification switch controls local delivery and
+After a message is recorded, Web Push can send it when the matching connection
+preference is enabled. Removed agent notification kinds (`agent_reporting_ready`,
+`codex_turn_completed`, `codex_turn_failed`, and `agent_state_transition`) are
+never pushed. Push delivery is best effort. The server keeps subscription
+endpoints and encryption keys private. The browser's global notification switch controls local delivery and
 removes all subscriptions for the current login session when turned
 off. If VAPID configuration is absent, the config endpoint reports Web Push
 disabled.
-
-## Remote Browser
-
-Heartbeat reports `browserEnabled` and `browserAvailable` separately. When the
-feature is enabled, the client opens `/ws/v2/browser` with the same-origin
-authenticated WebSocket subprotocol used by terminal connections. The current
-MVP permits one viewer and relays bounded JSON state, input, and base64 JPEG
-frame events from the Chromium worker. Page requests originate in the Roaminal
-Pod; the frontend never fetches the target service. Addresses are entered
-through the browser address dialog and handled only by the active remote
-browser instance.
 
 ## FileSystem
 
@@ -162,29 +146,6 @@ Conflict policies are `refuse` (default), `overwrite`, and `update-if-newer`.
 The server uses `rsync` when both sides support it and falls back to `scp`.
 Poll the accepted upload until it reaches a terminal status; `DELETE` cancels
 an active upload.
-
-## Agent
-
-Agent initialization is supported for live SSH tmux connection instances with
-remote `tmux` and Codex. Endpoint identity is normalized from SSH user, host,
-and port. Each tmux target is further identified by its session name and tmux
-runtime identity. Repeated or concurrent initialization for the same endpoint
-joins the existing operation; the latest Agent projection and synchronization
-metadata are persisted by the backend.
-
-The Agent component bundle supports Linux and macOS on `amd64` and `arm64`. It
-installs the hook binary at `$HOME/.roaminal/bin/roaminal-agent-hook`, the
-Codex hook configuration under `$HOME/.codex/hooks.json`, and private local
-component metadata under `$HOME/.roaminal/agent.json`. The hook writes only
-the current tmux runtime's local state file under
-`$HOME/.roaminal/state/agents/codex/`; it does not access the network. The
-backend synchronizer reads state only through live connection instances and
-stores one latest snapshot per tmux target. Standard Agent states are
-`running`, `relax`, and provider-capability-gated `error`; synchronization
-failures remain separate from Agent state and expose distinct `missing`,
-`tmux_missing`, `stale`, `invalid`, and `unavailable` synchronization statuses.
-Actual state changes create one
-idempotent `agent_state_transition` message; ordinary hook events do not.
 
 `POST /api/v2/client-diagnostics` accepts at most 20 redacted error events in a
 256 KiB JSON body and returns `204` when accepted. It requires the current

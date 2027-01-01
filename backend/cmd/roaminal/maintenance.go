@@ -83,8 +83,8 @@ func importLegacyFiles(ctx context.Context, args []string, out io.Writer) error 
 	if !*dry {
 		mode = "verified in database"
 	}
-	_, err = fmt.Fprintf(out, "Legacy state %s: fingerprint=%s enrollment=%t loginSessions=%d layouts=%d connectionInstances=%d uploads=%d endpoints=%d options=%d messages=%d subscriptions=%d preferences=%d\n",
-		mode, data.Fingerprint, data.Enrollment != nil, len(data.Auth), len(data.Layouts), len(data.Instances), len(data.Uploads), len(data.Endpoints), len(data.Options), len(data.Messages), len(data.Subscriptions), len(data.Preferences))
+	_, err = fmt.Fprintf(out, "Legacy state %s: fingerprint=%s enrollment=%t loginSessions=%d layouts=%d connectionInstances=%d uploads=%d options=%d messages=%d subscriptions=%d preferences=%d\n",
+		mode, data.Fingerprint, data.Enrollment != nil, len(data.Auth), len(data.Layouts), len(data.Instances), len(data.Uploads), len(data.Options), len(data.Messages), len(data.Subscriptions), len(data.Preferences))
 	return err
 }
 

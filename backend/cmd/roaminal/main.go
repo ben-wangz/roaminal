@@ -13,9 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ben-wangz/roaminal/backend/internal/agent"
 	"github.com/ben-wangz/roaminal/backend/internal/auth"
-	"github.com/ben-wangz/roaminal/backend/internal/browser"
 	"github.com/ben-wangz/roaminal/backend/internal/buildinfo"
 	"github.com/ben-wangz/roaminal/backend/internal/clientdiag"
 	"github.com/ben-wangz/roaminal/backend/internal/clock"
@@ -139,8 +137,6 @@ func serve(ctx context.Context, cfg config.Config, store *db.Store, sshRoot *ssh
 	if err := terminals.Start(ctx); err != nil {
 		return err
 	}
-	browserRuntime := browser.New(cfg)
-	defer browserRuntime.Shutdown(context.Background())
 	var diagnostics *clientdiag.Sink
 	if cfg.ClientDiagnosticsEnabled {
 		diagnostics = clientdiag.New(filepath.Join(cfg.StateDir, "diagnostics"), buildinfo.Version, bootID, log.Default(), clientdiag.Dependencies{Clock: clockSource, Random: randomSource})
@@ -151,9 +147,6 @@ func serve(ctx context.Context, cfg config.Config, store *db.Store, sshRoot *ssh
 		return err
 	}
 	messageService := messages.NewWithNotifier(store, idGenerator, notificationService)
-	agentService := agent.NewWithRepository(cfg, store.AgentRepository(), terminals, agent.Dependencies{Clock: clockSource, IDs: idGenerator, Random: randomSource, Messages: messageService})
-	agentService.Start(ctx)
-	defer agentService.Close()
 	fileSystem := filesystem.NewWithRepositories(terminals, definitions, store, cfg.StateDir, filesystem.Dependencies{Clock: clockSource, Random: randomSource})
 	imagePreview := imagepreview.New(imagepreview.Options{
 		CacheDir:          cfg.FilesystemImagePreviewCacheDir,
@@ -175,15 +168,12 @@ func serve(ctx context.Context, cfg config.Config, store *db.Store, sshRoot *ssh
 		Config: cfg, Version: buildinfo.Version, BootID: bootID, Auth: authManager, Workspace: workspace.New(store),
 		DatabaseReady: store.Ready,
 		Connections:   terminals, Monitor: monitor.NewWithClock(clockSource), Worker: terminalWorker,
-		Browser: browserRuntime,
-		Static:  static, Definitions: definitions, Diagnostics: diagnostics,
-		FileSystem:        fileSystem,
-		ImagePreview:      imagePreview,
-		AgentProvisioning: agentService.Provisioning(),
-		AgentProjection:   agentService.Projection(),
-		Messages:          messageService,
-		Notifications:     notificationService,
-		IDs:               idGenerator, Clock: clockSource,
+		Static: static, Definitions: definitions, Diagnostics: diagnostics,
+		FileSystem:    fileSystem,
+		ImagePreview:  imagePreview,
+		Messages:      messageService,
+		Notifications: notificationService,
+		IDs:           idGenerator, Clock: clockSource,
 	}
 	if err := serverDependencies.Validate(); err != nil {
 		return fmt.Errorf("build server: %w", err)
