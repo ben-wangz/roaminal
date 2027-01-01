@@ -65,7 +65,7 @@ export function exitFullscreenDocument(doc: Document): Promise<void> | void {
   throw new Error('fullscreen-exit-unavailable');
 }
 
-export function useBrowserFullscreen(onError: (message: string) => void): {
+export function useFullscreen(onError: (message: string) => void): {
   targetRef: MutableRefObject<FullscreenTarget | null>;
   active: boolean;
   supported: boolean;

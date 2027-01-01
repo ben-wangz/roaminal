@@ -30,8 +30,10 @@ fi
 # patterns; git metadata travels so version-dependent tools still see the tree.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-tar -C "$repo_root" \
+# macOS AppleDouble sidecar files (._*) are not project sources; drop them.
+COPYFILE_DISABLE=1 tar -C "$repo_root" \
     --exclude='./.git' \
+    --exclude='._*' \
     --exclude='./frontend/node_modules' \
     --exclude='./terminal-worker/node_modules' \
     --exclude='./frontend/dist' \

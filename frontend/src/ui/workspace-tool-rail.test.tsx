@@ -15,7 +15,6 @@ describe('workspace tool rail', () => {
         settingsToolButton={{ current: null }}
         settingsActive={false}
         connectionCount={12}
-        agentRelaxCount={4}
         onSelectWorkspaceTool={vi.fn()}
         onCollapseWorkspaceTool={vi.fn()}
         onHelp={vi.fn()}
@@ -31,9 +30,10 @@ describe('workspace tool rail', () => {
     expect(html).toContain('data-testid="workspace-tool-help"');
     expect(html).toContain('data-testid="workspace-tool-collapse"');
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('aria-label="Connections, 12 connections, 4 relaxed agents"');
+    expect(html).toContain('aria-label="Connections, 12 connections"');
     expect(html).toContain('data-testid="workspace-tool-connections-count">12</span>');
-    expect(html).toContain('data-testid="workspace-tool-connections-agent-relax-count">4</span>');
+    expect(html).not.toContain('workspace-tool-browser');
+    expect(html).not.toContain('agent-relax');
     expect(html).not.toContain('disabled=""');
     expect(html).not.toContain('Connections</button>');
   });
@@ -49,7 +49,6 @@ describe('workspace tool rail', () => {
         settingsToolButton={{ current: null }}
         settingsActive={false}
         connectionCount={0}
-        agentRelaxCount={0}
         onSelectWorkspaceTool={vi.fn()}
         onCollapseWorkspaceTool={vi.fn()}
         onHelp={vi.fn()}
@@ -77,8 +76,7 @@ describe('workspace tool rail', () => {
           settingsToolButton={{ current: null }}
           settingsActive={false}
           connectionCount={0}
-          agentRelaxCount={0}
-          onSelectWorkspaceTool={vi.fn()}
+            onSelectWorkspaceTool={vi.fn()}
           onCollapseWorkspaceTool={vi.fn()}
           onHelp={vi.fn()}
           onOpenSettings={onOpenSettings}

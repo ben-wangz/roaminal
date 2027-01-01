@@ -11,7 +11,7 @@ import type { ConnectionView } from './connection-view';
 import type { AppPage } from './app-state';
 import type { WorkspaceTool } from './workspace-tool';
 import type { WorkspaceContent } from './workspace-content';
-import type { FullscreenTarget } from './use-browser-fullscreen';
+import type { FullscreenTarget } from './use-fullscreen';
 import type { NotificationState } from '../status/notification-service';
 import type { TerminalAppearance } from '../appearance/appearance-model';
 import type { FileSystemWorkspaceState } from '../filesystem/use-filesystem-workspace';
@@ -19,7 +19,6 @@ import type { useMessages } from '../messages/use-messages';
 import type { Dialog } from './app-shell-overlays';
 import type { AuthState } from '../auth/auth-storage';
 import type { SettingsSection } from '../settings/settings-model';
-import type { BrowserRuntime } from '../browser/browser-runtime';
 
 export type AppShellViewProps = {
   page: AppPage;
@@ -29,11 +28,9 @@ export type AppShellViewProps = {
   settingsFocusTarget: string | null;
   workspaceTool: WorkspaceTool;
   workspaceToolOpen: boolean;
-  browserEnabled: boolean;
   connectionToolButton: RefObject<HTMLButtonElement | null>;
   keyboardToolButton: RefObject<HTMLButtonElement | null>;
   filesToolButton: RefObject<HTMLButtonElement | null>;
-  browserToolButton: RefObject<HTMLButtonElement | null>;
   settingsToolButton: RefObject<HTMLButtonElement | null>;
   nativeKeyboardOpen: boolean;
   messageButtonRef: RefObject<HTMLButtonElement | null>;
@@ -74,7 +71,6 @@ export type AppShellViewProps = {
   onMoveConnectionGroupMembers: (id: string) => Promise<void>;
   onPreviewStart: (id: string) => void;
   onPreviewEnd: (id: string) => void;
-  onAgent: (id: string) => void;
   onOpenFileTree: (id: string) => void;
   filesystem: FileSystemWorkspaceState;
   onRename: (id: string) => void;
@@ -97,11 +93,8 @@ export type AppShellViewProps = {
   onRevokeAuthSession: (id: string) => void;
   onLogoutOtherAuthSessions: () => void;
   onCloseDialog: () => void;
-  onManageNotifications: (connection: ConnectionInstanceSummary) => void;
   workspaceContent: WorkspaceContent;
-  browserRuntime: BrowserRuntime;
   onBackToTerminal: () => void;
-  onToggleBrowser: () => void;
   appShellRef: RefObject<FullscreenTarget | null>;
   fullscreenActive: boolean;
   fullscreenSupported: boolean;

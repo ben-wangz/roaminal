@@ -3,7 +3,7 @@ import type { useAppShellActions } from './use-app-shell-actions';
 import type { useAppShellViewActions } from './use-app-shell-view-actions';
 import type { AppControllerState } from './app-controller';
 import type { AppShellViewProps } from './app-shell-view-props';
-import type { useBrowserFullscreen } from './use-browser-fullscreen';
+import type { useFullscreen } from './use-fullscreen';
 import type { useBrowserNotifications } from '../status/use-browser-notifications';
 import type { useMessages } from '../messages/use-messages';
 import type { ConnectionInstanceSummary } from '../terminal/terminal-protocol';
@@ -17,12 +17,10 @@ import type { ToastState } from '../ui/toast';
 import type { FileSystemWorkspaceState } from '../filesystem/use-filesystem-workspace';
 import type { AuthState } from '../auth/auth-storage';
 import type { SettingsSection } from '../settings/settings-model';
-import type { BrowserRuntime } from '../browser/browser-runtime';
-import { notificationTargetFocusKey } from '../settings/notification-settings';
 
 type AppActions = ReturnType<typeof useAppShellActions>;
 type ViewActions = ReturnType<typeof useAppShellViewActions>;
-type Fullscreen = ReturnType<typeof useBrowserFullscreen>;
+type Fullscreen = ReturnType<typeof useFullscreen>;
 type Notifications = ReturnType<typeof useBrowserNotifications>;
 type MessageCenter = ReturnType<typeof useMessages>;
 type WorkspaceActions = {
@@ -36,7 +34,7 @@ type Params = {
   setSettingsSection: (section: SettingsSection) => void;
   setSettingsFocusTarget: (target: string | null) => void;
   appearance: TerminalAppearance;
-  workspaceTools: Pick<AppShellViewProps, 'connectionToolButton' | 'keyboardToolButton' | 'filesToolButton' | 'browserToolButton' | 'settingsToolButton'>;
+  workspaceTools: Pick<AppShellViewProps, 'connectionToolButton' | 'keyboardToolButton' | 'filesToolButton' | 'settingsToolButton'>;
   nativeKeyboardOpen: boolean;
   messageButtonRef: RefObject<HTMLButtonElement | null>;
   messageCenter: MessageCenter;
@@ -59,8 +57,6 @@ type Params = {
   onNavigateToConnection: AppShellViewProps['onNavigateToConnection'];
   onContextualModeChange: AppShellViewProps['onContextualModeChange'];
   onBackToTerminal: AppShellViewProps['onBackToTerminal'];
-  onToggleBrowser: AppShellViewProps['onToggleBrowser'];
-  browserRuntime: BrowserRuntime;
   onShowToast: AppShellViewProps['onShowToast'];
   fullscreen: Fullscreen;
   notifications: Notifications;
@@ -95,8 +91,6 @@ export function buildAppShellViewProps({
   onNavigateToConnection,
   onContextualModeChange,
   onBackToTerminal,
-  onToggleBrowser,
-  browserRuntime,
   onShowToast,
   fullscreen,
   notifications,
@@ -113,7 +107,6 @@ export function buildAppShellViewProps({
     settingsFocusTarget,
     workspaceTool,
     workspaceToolOpen,
-    browserEnabled: heartbeatState?.browserEnabled !== false,
     ...workspaceTools,
     nativeKeyboardOpen,
     messageButtonRef,
@@ -154,7 +147,6 @@ export function buildAppShellViewProps({
     onMoveConnectionGroupMembers: actions.moveGroupMembersToUngrouped,
     onPreviewStart: viewActions.handlePreviewStart,
     onPreviewEnd: viewActions.handlePreviewEnd,
-    onAgent: viewActions.handleAgent,
     onOpenFileTree: viewActions.handleOpenFileTree,
     filesystem,
     onRename: viewActions.handleRename,
@@ -180,16 +172,8 @@ export function buildAppShellViewProps({
     onRevokeAuthSession: (id) => void actions.revokeAuthSession(id),
     onLogoutOtherAuthSessions: () => void actions.logoutOtherAuthSessions(),
     onCloseDialog: viewActions.handleCloseDialog,
-    onManageNotifications: (connection) => {
-      if (connection.connectionDefinitionId && connection.tmuxSessionName) {
-        viewActions.handleOpenSettings('notifications', notificationTargetFocusKey(connection.connectionDefinitionId, connection.tmuxSessionName));
-        viewActions.handleCloseDialog();
-      }
-    },
     workspaceContent,
-    browserRuntime,
     onBackToTerminal,
-    onToggleBrowser,
     appShellRef: fullscreen.targetRef,
     fullscreenActive: fullscreen.active,
     fullscreenSupported: fullscreen.supported,

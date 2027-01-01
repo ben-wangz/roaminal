@@ -313,8 +313,6 @@
 .settings-notification-status-muted { color: var(--muted); }
 .workspace-tool-rail .workspace-tool-settings + .workspace-tool-help { margin-top: 0; }
 .settings-empty { color: var(--muted); font-size: .76rem; }
-.agent-notification-link { display: grid; gap: 7px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.agent-notification-link .text-button { justify-self: start; padding: 0; color: var(--cyan); }
 .connection-editor-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .connection-editor-error .text-button { flex: 0 0 auto; padding: 0; color: var(--cyan); font-size: .72rem; }
 .identity-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }

@@ -8,7 +8,6 @@ import { useMobileMode } from '../input/mobile-mode';
 import { ConnectionActions, type ConnectionGroupMoveTarget } from './connection-actions';
 import { TerminalPreview, type TerminalPreviewRuntime } from '../terminal/terminal-preview';
 import { useConnectionGroupReorder } from './use-connection-group-reorder';
-import { agentSummary, agentTitle, agentVisualAsset, agentVisualLabel, agentVisualState } from '../agent/agent-api';
 import type { WorkspaceContent } from '../app/workspace-content';
 import { ConnectionGroupActions } from './connection-group-actions';
 import { loadCollapsed, saveCollapsed } from './connection-sidebar-storage';
@@ -30,7 +29,6 @@ type Props = {
   onPreviewStart: (id: string) => void;
   onPreviewEnd: (id: string) => void;
   onOpenTerminal: (id: string) => void;
-  onAgent: (id: string) => void;
   onOpenFileTree: (id: string) => void;
   workspaceContent: WorkspaceContent;
   onRename: (id: string) => void;
@@ -96,7 +94,6 @@ export const ConnectionSidebar = memo(function ConnectionSidebar({
   onPreviewStart,
   onPreviewEnd,
   onOpenTerminal,
-  onAgent,
   onOpenFileTree,
   workspaceContent,
   onRename,
@@ -233,9 +230,6 @@ export const ConnectionSidebar = memo(function ConnectionSidebar({
     };
     const stopPreview = () => onPreviewEnd(connection.connectionInstanceId);
     const dropPlacement = dragState.kind === 'instance' && dropTarget?.kind === 'instance' && dropTarget.id === connection.connectionInstanceId ? dropTarget.placement : null;
-    const agent = agentSummary(connection);
-    const agentState = agentVisualState(agent);
-    const agentLabel = agentTitle(agent);
     const fileSystemAvailable = connection.type === 'ssh' && connection.lifecycle === 'live' && connection.purpose === 'interactive';
     const accessibleDetailsId = `connection-details-${connection.connectionInstanceId}`;
     return (
@@ -251,9 +245,6 @@ export const ConnectionSidebar = memo(function ConnectionSidebar({
           {fileSystemAvailable && <button className="extension-button" type="button" aria-label="Open Files" title="Open Files" onClick={(event) => { event.stopPropagation(); onPreviewEnd(connection.connectionInstanceId); onOpenFileTree(connection.connectionInstanceId); }}><FolderOpen aria-hidden="true" size={15} /></button>}
           <ConnectionActions connection={connection} moveTargets={groups.map(({ group, connections: members }): ConnectionGroupMoveTarget => ({ groupId: group.groupId, name: group.name, count: members.length, current: group.groupId === groupId, full: group.groupId !== UNGROUPED_GROUP_ID && members.length >= 10 && group.groupId !== groupId }))} onMoveToGroup={(targetGroupId) => { void onMoveInstance(connection.connectionInstanceId, targetGroupId, null, 'after'); }} onRename={() => onRename(connection.connectionInstanceId)} onAutomaticTitle={() => onAutomaticTitle(connection.connectionInstanceId)} onTerminate={() => onTerminate(connection.connectionInstanceId)} />
         </div>
-        <button className={`connection-agent-status connection-agent-status-${agentState}`} type="button" aria-label={agentLabel} title={agentLabel} data-agent-state={agent.component} data-agent-activity={agent.activity} onClick={(event) => { event.stopPropagation(); onAgent(connection.connectionInstanceId); }}>
-          <img src={agentVisualAsset(agentState)} alt={agentVisualLabel(agentState)} draggable={false} />
-        </button>
         <span id={accessibleDetailsId} className="connection-card-a11y">{connectionAccessibleDescription(connection)}</span>
       </article>
     );

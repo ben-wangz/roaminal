@@ -7,7 +7,6 @@ import { WorkspaceToolRail } from '../ui/workspace-tool-rail';
 import { MessageNoticeStack, MessagePopover } from '../messages/message-center';
 import { AppShellOverlays } from './app-shell-overlays';
 import type { AppShellViewProps } from './app-shell-view-props';
-import { countRelaxedAgentConnections } from '../agent/agent-api';
 export type { Dialog } from './app-shell-overlays';
 
 export function AppShellView({
@@ -18,9 +17,7 @@ export function AppShellView({
   settingsFocusTarget,
   workspaceTool,
   workspaceToolOpen,
-  browserEnabled,
   connectionToolButton,
-  browserToolButton,
   keyboardToolButton,
   filesToolButton,
   settingsToolButton,
@@ -64,7 +61,6 @@ export function AppShellView({
   onMoveConnectionGroupMembers,
   onPreviewStart,
   onPreviewEnd,
-  onAgent,
   onOpenFileTree,
   filesystem,
   onRename,
@@ -86,11 +82,8 @@ export function AppShellView({
   onRevokeAuthSession,
   onLogoutOtherAuthSessions,
   onCloseDialog,
-  onManageNotifications,
   workspaceContent,
-  browserRuntime,
   onBackToTerminal,
-  onToggleBrowser,
   appShellRef,
   fullscreenActive,
   fullscreenSupported,
@@ -104,7 +97,6 @@ export function AppShellView({
   const toolRailOpen = workspaceOpen || page === 'settings';
   const activeRuntime = currentRuntime?.connectionInstanceId === activeRuntimeId ? currentRuntime : null;
   const handleWorkspaceToolSelection = (tool: Parameters<typeof onSelectWorkspaceTool>[0]) => {
-    if (workspaceOpen && workspaceContent === 'browser') onBackToTerminal();
     if (!workspaceOpen) {
       // There is no workspace surface to reveal until a connection instance
       // exists. Keep the global rail usable on the initial Settings page.
@@ -137,17 +129,12 @@ export function AppShellView({
             workspaceTool={workspaceTool}
             workspaceToolOpen={workspaceToolOpen}
             connectionCount={connections.length}
-            agentRelaxCount={countRelaxedAgentConnections(connections)}
             connectionToolButton={connectionToolButton}
-            browserToolButton={browserToolButton}
             keyboardToolButton={keyboardToolButton}
             filesToolButton={filesToolButton}
             settingsToolButton={settingsToolButton}
             settingsActive={page === 'settings'}
-            browserEnabled={browserEnabled}
-            browserActive={workspaceContent === 'browser'}
             onSelectWorkspaceTool={handleWorkspaceToolSelection}
-            onToggleBrowser={onToggleBrowser}
             onCollapseWorkspaceTool={onCollapseWorkspaceTool}
             onHelp={onHelp}
             onOpenSettings={onOpenSettings}
@@ -183,7 +170,6 @@ export function AppShellView({
             onPreviewStart={onPreviewStart}
             onPreviewEnd={onPreviewEnd}
             onOpenTerminal={onNavigateToConnection}
-            onAgent={onAgent}
             onOpenFileTree={onOpenFileTree}
             filesystem={filesystem}
             onRename={onRename}
@@ -228,7 +214,6 @@ export function AppShellView({
               executionStatus={executionStatus}
               onOpenManager={onOpenManager}
               content={workspaceContent}
-              browserRuntime={browserRuntime}
               filesystem={filesystem}
               onBackToTerminal={onBackToTerminal}
               onToast={onShowToast}
@@ -270,13 +255,11 @@ export function AppShellView({
         toast={toast}
         dialog={dialog}
         dialogConnection={dialogConnection}
-        onShowToast={onShowToast}
         onRenameTitle={onRenameTitle}
         onTerminateConnection={onTerminateConnection}
         onCloseDialog={onCloseDialog}
         connections={connections}
         onCreateConnection={onCreateConnection}
-        onManageNotifications={onManageNotifications}
       />
     </div>
   );

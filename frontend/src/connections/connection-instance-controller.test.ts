@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ConnectionInstanceController, reconcileConnectionHeartbeat, sameConnectionSummaries } from './connection-instance-controller';
+import { ConnectionInstanceController, reconcileConnectionHeartbeat } from './connection-instance-controller';
 import type { Heartbeat } from '../status/heartbeat';
 import type { ConnectionInstanceSummary } from '../terminal/terminal-protocol';
 
@@ -83,11 +83,6 @@ describe('connection instance controller', () => {
     });
     expect(result.serverLayout.revision).toBe(4);
     expect(result.effectiveConnections.map((item) => item.connectionInstanceId)).toEqual(['b', 'a']);
-  });
-
-  it('does not treat nested agent state as changed when its values are equal', () => {
-    const running = { agentType: 'codex', support: 'supported', supportReason: '', component: 'ready', componentVersion: '1', activity: 'running', activityLabel: 'Codex running', lastEventName: '', lastEventAt: '', initializationId: '', errorCode: '', errorMessage: '' } as NonNullable<ConnectionInstanceSummary['agent']>;
-    expect(sameConnectionSummaries([instance('a', { agent: running })], [instance('a', { agent: { ...running } })])).toBe(true);
   });
 
   it('keeps contextual keyboard mode per connection instance without mutating the shell', () => {

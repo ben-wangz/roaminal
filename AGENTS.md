@@ -20,7 +20,5 @@
   manifests or another Chart there.
 - Frontend and terminal-worker package versions remain private `0.0.0` values.
   They are not Roaminal release versions.
-- Browser regression cases are maintained as AI-agent specifications in
-  `tests/playwright/`. Do not recreate a second checked-in Playwright suite.
 - Keep documentation concise and English-only. Remove completed planning files
   instead of retaining them as permanent product documentation.

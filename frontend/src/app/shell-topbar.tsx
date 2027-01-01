@@ -3,7 +3,7 @@ import { Ban, Bell, Maximize, Minimize } from 'lucide-react';
 import { SystemStatus } from '../status/system-status';
 import type { Heartbeat } from '../status/heartbeat';
 import { messageBadgeLabel, messageButtonLabel } from '../messages/message-center';
-import { fullscreenControlState } from './use-browser-fullscreen';
+import { fullscreenControlState } from './use-fullscreen';
 
 type Props = {
   workspaceOpen: boolean;

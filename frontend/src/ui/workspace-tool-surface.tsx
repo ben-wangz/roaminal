@@ -43,7 +43,6 @@ type Props = {
   onPreviewStart: (id: string) => void;
   onPreviewEnd: (id: string) => void;
   onOpenTerminal: (id: string) => void;
-  onAgent: (id: string) => void;
   onOpenFileTree: (id: string) => void;
   filesystem: FileSystemWorkspaceState;
   onRename: (id: string) => void;
@@ -86,7 +85,6 @@ export function WorkspaceToolSurface({
   onPreviewStart,
   onPreviewEnd,
   onOpenTerminal,
-  onAgent,
   onOpenFileTree,
   filesystem,
   onRename,
@@ -203,7 +201,6 @@ export function WorkspaceToolSurface({
             onPreviewStart={onPreviewStart}
             onPreviewEnd={onPreviewEnd}
             onOpenTerminal={onOpenTerminal}
-            onAgent={onAgent}
             onOpenFileTree={onOpenFileTree}
             workspaceContent={workspaceContent}
             onRename={onRename}

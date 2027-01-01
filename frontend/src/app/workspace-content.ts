@@ -1,1 +1,1 @@
-export type WorkspaceContent = 'terminal' | 'file-preview' | 'browser';
+export type WorkspaceContent = 'terminal' | 'file-preview';

@@ -100,7 +100,7 @@ describe('Roaminal notification worker', () => {
     const event = {
       data: {
         type: 'roaminal-show-notification',
-        payload: { messageId: 'message-1', body: 'Remote: Codex turn finished', severity: 'success' },
+        payload: { messageId: 'message-1', body: 'Remote: Connection requires attention', severity: 'success' },
       },
       waitUntil: vi.fn(),
     };

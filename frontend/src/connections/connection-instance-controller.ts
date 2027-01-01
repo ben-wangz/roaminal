@@ -234,17 +234,7 @@ function sameConnectionSummary(left: ConnectionInstanceSummary, right: Connectio
   if (left.remoteCapability?.status !== right.remoteCapability?.status
     || left.remoteCapability?.retryable !== right.remoteCapability?.retryable
     || left.remoteCapability?.reason !== right.remoteCapability?.reason) return false;
-  const a = left.agent;
-  const b = right.agent;
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return a.agentType === b.agentType && a.support === b.support && a.supportReason === b.supportReason
-    && a.component === b.component && a.componentVersion === b.componentVersion && a.activity === b.activity
-    && a.activityLabel === b.activityLabel && a.lastEventName === b.lastEventName && a.lastEventAt === b.lastEventAt
-    && a.initializationId === b.initializationId && a.errorCode === b.errorCode && a.errorMessage === b.errorMessage
-    && a.state === b.state && a.stateLabel === b.stateLabel && a.stateIndex === b.stateIndex
-    && a.stateUpdatedAt === b.stateUpdatedAt && a.syncStatus === b.syncStatus && a.lastSyncedAt === b.lastSyncedAt
-    && a.syncError === b.syncError;
+  return true;
 }
 
 function sameLayout(left: ConnectionInstanceLayout, right: ConnectionInstanceLayout): boolean {

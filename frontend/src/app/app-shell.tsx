@@ -22,15 +22,13 @@ import { useAppController } from './app-controller';
 import { useConnectionInstanceController } from '../connections/connection-instance-controller';
 import { useMobileKeyboard } from '../input/use-mobile-keyboard';
 import { useMessages } from '../messages/use-messages';
-import { useBrowserFullscreen } from './use-browser-fullscreen';
+import { useFullscreen } from './use-fullscreen';
 import { useBrowserNotifications } from '../status/use-browser-notifications';
 import { useNotificationNavigation } from './use-notification-navigation';
 import { useWorkspaceToolActions } from './use-workspace-tool-actions';
 import { useWorkspaceNavigation } from './use-workspace-navigation';
 import { useFilesystemWorkspace } from '../filesystem/use-filesystem-workspace';
-import { useBrowserRuntime } from '../browser/browser-runtime';
 import { useFilesystemPreviewGuard } from './use-filesystem-preview-guard';
-import { useBrowserWorkspaceActions } from './use-browser-workspace-actions';
 export function AppShell() {
   const appController = useAppController();
   const { controller: connectionController, state: connectionState } = useConnectionInstanceController();
@@ -44,10 +42,6 @@ export function AppShell() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [executionStatus, setExecutionStatus] = useState<string | null>(null);
   const [executionStatusRuntime, setExecutionStatusRuntime] = useState<TerminalRuntime | null>(null);
-  const browserRuntime = useBrowserRuntime();
-  useEffect(() => {
-    if (!auth) browserRuntime.stop();
-  }, [auth, browserRuntime]);
   const mainRuntime = useRef<TerminalRuntime | null>(null);
   const [currentRuntime, setCurrentRuntime] = useState<TerminalRuntime | null>(null);
   useEffect(() => {
@@ -77,7 +71,7 @@ export function AppShell() {
   const handleFullscreenError = useCallback((message: string) => {
     showToast(message, 'error');
   }, [showToast]);
-  const fullscreen = useBrowserFullscreen(handleFullscreenError);
+  const fullscreen = useFullscreen(handleFullscreenError);
   const actions = useAppShellActions({
     auth,
     setAuth,
@@ -175,17 +169,10 @@ export function AppShell() {
     setWorkspaceContent,
     workspaceContent,
   });
-  const { handleBackToTerminal, handleToggleBrowser } = useBrowserWorkspaceActions({
-    page,
-    setPage,
-    setPreviewEntry,
-    setSettingsDirty,
-    setWorkspaceContent,
-    setWorkspaceToolOpen,
-    settingsDirty,
-    workspaceContent,
-    workspaceToolOpen,
-  });
+  const handleBackToTerminal = useCallback(() => {
+    setWorkspaceContent('terminal');
+    setPreviewEntry(null);
+  }, [setPreviewEntry, setWorkspaceContent]);
   const mobileKeyboard = useMobileKeyboard(activeRuntime, page === 'workspace' && workspaceContent === 'terminal' && Boolean(activeRuntime));
   const { selectVirtualKeyboard, collapseVirtualKeyboard } = useVirtualKeyboardState({
     loginSessionId: actions.currentAuthSessionId,
@@ -220,7 +207,6 @@ export function AppShell() {
   const {
     connectionToolButton,
     keyboardToolButton,
-    browserToolButton,
     filesToolButton,
     settingsToolButton,
     handleSelectWorkspaceTool,
@@ -259,7 +245,7 @@ export function AppShell() {
     setAppearance,
   });
   if (!auth) return <AuthSessionUI error={error} onAuthenticated={(tokens) => { setAuth(tokens); setError(''); }} />;
-  const workspaceTools = { connectionToolButton, browserToolButton, keyboardToolButton, filesToolButton, settingsToolButton };
+  const workspaceTools = { connectionToolButton, keyboardToolButton, filesToolButton, settingsToolButton };
   const workspaceActions = { handleSelectWorkspaceTool, handleCollapseWorkspaceTool };
   return <AppShellView {...buildAppShellViewProps({
     appState,
@@ -290,8 +276,6 @@ export function AppShell() {
     onNavigateToConnection: openTerminal,
     onContextualModeChange: setContextualMode,
     onBackToTerminal: handleBackToTerminal,
-    onToggleBrowser: handleToggleBrowser,
-    browserRuntime,
     onShowToast: showToast,
     fullscreen,
     notifications,

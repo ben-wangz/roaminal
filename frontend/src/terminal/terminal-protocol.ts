@@ -27,35 +27,12 @@ export type ConnectionInstanceSummary = {
     retryable: boolean;
     reason?: string;
   };
-  agent?: AgentSummary;
 };
 
 export type ConnectionEndpoint = {
   user: string;
   host: string;
   port: number;
-};
-
-export type AgentSummary = {
-  agentType: 'codex' | string;
-  support: 'supported' | 'unsupported' | string;
-  supportReason: string;
-  component: 'uninitialized' | 'initializing' | 'needs_trust' | 'ready' | 'error' | string;
-  componentVersion: string;
-  activity: 'unknown' | 'idle' | 'running' | 'waiting' | 'completed' | 'failed' | 'stale' | string;
-  activityLabel: string;
-  lastEventName: string;
-  lastEventAt: string;
-  initializationId: string;
-  errorCode: string;
-  errorMessage: string;
-  state?: 'running' | 'relax' | 'error' | string;
-  stateLabel?: string;
-  stateIndex?: number;
-  stateUpdatedAt?: string;
-  syncStatus?: 'available' | 'pending' | 'missing' | 'tmux_missing' | 'stale' | 'invalid' | 'unavailable' | string;
-  lastSyncedAt?: string;
-  syncError?: string;
 };
 
 export type ServerMessage =
@@ -120,7 +97,7 @@ function isConnectionEndpoint(value: unknown): value is ConnectionEndpoint {
 function isConnectionInstanceSummary(value: unknown): value is ConnectionInstanceSummary {
   const item = record(value);
   if (!item || !stringValue(item.connectionInstanceId) || !stringValue(item.createdAt) || !stringValue(item.updatedAt) || !stringValue(item.title) || !stringValue(item.cwd) || !numberValue(item.cols) || !numberValue(item.rows) || typeof item.attention !== 'boolean') return false;
-  return optionalString(item.connectionDefinitionId) && optionalString(item.type) && optionalString(item.purpose) && optionalString(item.lifecycle) && optionalString(item.sourceState) && optionalString(item.sourceHostAlias) && (item.endpoint === undefined || isConnectionEndpoint(item.endpoint)) && optionalString(item.titleMode) && optionalString(item.terminalType) && (item.agent === undefined || record(item.agent) !== null) && (item.remoteCapability === undefined || record(item.remoteCapability) !== null);
+  return optionalString(item.connectionDefinitionId) && optionalString(item.type) && optionalString(item.purpose) && optionalString(item.lifecycle) && optionalString(item.sourceState) && optionalString(item.sourceHostAlias) && (item.endpoint === undefined || isConnectionEndpoint(item.endpoint)) && optionalString(item.titleMode) && optionalString(item.terminalType) && (item.remoteCapability === undefined || record(item.remoteCapability) !== null);
 }
 
 function parseMessage(value: unknown): ServerMessage | null {

@@ -56,9 +56,6 @@ export function useAppShellViewActions({
     (id: string) => setPreviewConnectionInstanceId((current) => (current === id ? null : current)),
     [setPreviewConnectionInstanceId],
   );
-  const handleAgent = useCallback((id: string) => {
-    setDialog({ type: 'agent', connectionInstanceId: id });
-  }, [setDialog]);
   const handleOpenFileTree = useCallback((id: string) => {
     setPreviewConnectionInstanceId(null);
     onOpenFileTree(id);
@@ -80,7 +77,7 @@ export function useAppShellViewActions({
   }, [cancelLaunch, setPage, setPreviewConnectionInstanceId, setSettingsFocusTarget, setSettingsSection, setWorkspaceContent, setWorkspaceToolOpen, workspaceContent, workspaceToolOpen]);
   const handleOpenSettings = useCallback((section?: SettingsSection, focusTarget: string | null = null) => {
     if (page === 'settings' && section === undefined) {
-      if (!viewRef.current.activeConnectionInstanceId && previousWorkspaceContent.current !== 'browser') return;
+      if (!viewRef.current.activeConnectionInstanceId) return;
       if (settingsDirty && !window.confirm('Discard unsaved interface changes?')) return;
       setPage('workspace');
       setWorkspaceContent(previousWorkspaceContent.current);
@@ -122,7 +119,6 @@ export function useAppShellViewActions({
   return {
     handlePreviewStart,
     handlePreviewEnd,
-    handleAgent,
     handleOpenFileTree,
     handleRename,
     handleTerminate,

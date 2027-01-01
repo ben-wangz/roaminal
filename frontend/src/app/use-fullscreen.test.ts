@@ -6,7 +6,7 @@ import {
   fullscreenElement,
   requestFullscreenForTarget,
   type FullscreenTarget,
-} from './use-browser-fullscreen';
+} from './use-fullscreen';
 
 function target(value: Partial<FullscreenTarget>): FullscreenTarget {
   return value as FullscreenTarget;
