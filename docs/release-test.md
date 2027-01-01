@@ -44,6 +44,30 @@ Test images are tagged `test-YYYYMMDD-<shortsha>` (`RT_TAG` overrides) under
   resolved from `HEAD`), run `registry garbage-collect --delete-untagged`,
   restart the registry Deployment (its in-memory blob cache goes stale after
   GC, which would break re-pushing identical digests), remove containerd's
-  local and digest-pinned image records, and prune BuildKit cache down to
-  `RT_BUILDKIT_KEEP_MB` (default 8000). Repeated runs leave no registry
-  storage growth.
+  local and digest-pinned image records, fully prune BuildKit
+  (`buildctl prune --all --keep-duration 0s`), and prune unused k3s containerd
+  images (`k3s crictl rmi --prune`; images referenced by running pods, such as
+  the default release and kube-system, are kept). Registry storage, BuildKit
+  cache, and containerd image sizes print before/after byte counts.
+
+## Cleanup tradeoff and steady state
+
+Cleanup is deliberately aggressive: every layer cache goes. The next
+`release-test.sh` after a cleanup starts from a cold amd64 (qemu) build again
+(over an hour, versus seconds when the cache is warm). `/opt/roaminal-ci`
+(toolchain and Go module caches) and `/var/lib/rancher/k3s` system images are
+not touched, so local CI stays warm.
+
+After cleanup the VM disk should sit at roughly 12-13G of 38G: about 2G of
+k3s/base images, 4.5G of live containerd image store for the default release
+and other workloads, and about 2G under `/opt/roaminal-ci`. A registry
+directory of ~660K and a BuildKit directory of ~19M are the expected empty
+state.
+
+Both prunes are safe to run manually inside the VM at any time; they are
+exactly what cleanup runs:
+
+```sh
+limactl shell roaminal-k3s -- sudo buildctl --addr unix:///run/buildkit/buildkitd.sock prune --all --keep-duration 0s
+limactl shell roaminal-k3s -- sudo k3s crictl rmi --prune
+```

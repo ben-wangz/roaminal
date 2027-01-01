@@ -13,7 +13,8 @@
 # are not edited: the image ref is an explicit helm value override.
 #
 # Environment: RT_VM (roaminal-k3s), RT_TAG, RT_NAMESPACE (roaminal-test),
-# RT_IMAGE_REPO (127.0.0.1:30500/roaminal), RT_BUILDKIT_KEEP_MB (8000).
+# RT_IMAGE_REPO (127.0.0.1:30500/roaminal). Cleanup prunes the whole BuildKit
+# cache and unused containerd images; nothing is kept by size.
 
 set -euo pipefail
 
@@ -53,7 +54,7 @@ sync_tree() {
 vm_script() {
     local script="$1"
     shift
-    local cmd="RT_BUILDKIT_KEEP_MB='${RT_BUILDKIT_KEEP_MB:-8000}' bash '${vm_dir}/scripts/release-test/${script}' '${vm_dir}' $*"
+    local cmd="bash '${vm_dir}/scripts/release-test/${script}' '${vm_dir}' $*"
     limactl shell "$vm" -- sudo sh -c "$cmd"
 }
 
