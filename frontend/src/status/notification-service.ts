@@ -1,4 +1,3 @@
-import type { AgentMessage } from '../messages/message-api';
 import type { AuthState } from '../auth/auth-storage';
 import { deleteBrowserNotificationSubscriptions, fetchBrowserNotificationConfig, fetchNotificationPreferences, notificationPreferenceKey, registerBrowserNotificationSubscription, type NotificationPreference } from './notification-api';
 
@@ -12,12 +11,6 @@ export type NotificationState = {
   status: NotificationStatus;
   permission: NotificationPermission | 'unavailable';
   pushSupported: boolean;
-};
-
-type NotificationPayload = {
-  messageId: string;
-  severity: AgentMessage['severity'];
-  body: string;
 };
 
 type NotificationClickListener = (messageId: string) => void;
@@ -57,14 +50,6 @@ function canUseBrowserNotifications(): boolean {
 
 function pushSupported(): boolean {
   return canUseBrowserNotifications() && 'PushManager' in window;
-}
-
-function deliveryEnabled(): boolean {
-  return readEnabled() && canUseBrowserNotifications() && Notification.permission === 'granted';
-}
-
-function pageIsActive(): boolean {
-  return document.visibilityState === 'visible' && document.hasFocus();
 }
 
 export function notificationState(): NotificationState {
@@ -233,43 +218,9 @@ export async function synchronizePushSubscription(auth: AuthState | null, regist
   return notificationState();
 }
 
-function eligible(message: AgentMessage): boolean {
-  return message.kind === 'agent_state_transition' && message.agentStateFrom === 'running'
-    && (message.agentStateTo === 'relax' || message.agentStateTo === 'error');
-}
-
-function preferenceAllows(message: AgentMessage): boolean {
-  const tmuxSessionName = message.tmuxSessionName;
-  if (!tmuxSessionName || !message.connectionDefinitionIds?.length) return false;
-  return message.connectionDefinitionIds.some((definitionID) => {
-    const preference = notificationPreferences.get(notificationPreferenceKey(definitionID, tmuxSessionName));
-    if (!preference?.enabled) return false;
-    return message.agentStateTo === 'relax' ? preference.runningToRelax : preference.runningToError;
-  });
-}
-
-export function notifyAgentMessage(message: AgentMessage): void {
-  if (!eligible(message) || !preferenceAllows(message) || !deliveryEnabled() || pageIsActive()) return;
-  const connectionLabel = message.connectionLabel?.trim();
-  const safeLabel = connectionLabel && !(/[\u0000-\u001f\u007f]/.test(connectionLabel)) ? connectionLabel.slice(0, 128) : '';
-  const payload: NotificationPayload = {
-    messageId: message.messageId,
-    severity: message.severity,
-    body: safeLabel ? `${safeLabel}: ${message.text}` : message.text,
-  };
-  void serviceWorkerRegistration().then((registration) => {
-    if (!registration) return;
-    const worker = registration.active || registration.waiting || registration.installing;
-    if (worker) {
-      worker.postMessage({ type: 'roaminal-show-notification', payload });
-      return;
-    }
-    void registration.showNotification('Roaminal', {
-      body: payload.body,
-      tag: `roaminal-message-${payload.messageId}`,
-      data: { messageId: payload.messageId },
-    }).catch(() => undefined);
-  });
+export function notifyAgentMessage(): void {
+  // Agent state transition notifications are retired; system notifications
+  // only cover connection delivery preferences in this client.
 }
 
 export async function closeAgentNotification(messageId: string): Promise<void> {

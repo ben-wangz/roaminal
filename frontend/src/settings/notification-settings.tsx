@@ -100,8 +100,6 @@ function defaultPreference(definition: ConnectionDefinition): NotificationPrefer
     connectionDefinitionId: definition.connectionDefinitionId,
     tmuxSessionName: definition.tmux.sessionName,
     enabled: false,
-    runningToRelax: false,
-    runningToError: false,
   };
 }
 
@@ -192,9 +190,9 @@ export function NotificationSettings({
       <section className="settings-panel settings-notification-targets" aria-labelledby="settings-notification-targets-title">
         <header className="settings-panel-heading">
           <div>
-            <p className="eyebrow">STATE CHANGES</p>
+            <p className="eyebrow">CONNECTIONS</p>
             <h2 id="settings-notification-targets-title">Connection notifications</h2>
-            <p>Choose which Agent state transitions may leave this page.</p>
+            <p>Choose which connections may notify you while this page is in the background.</p>
           </div>
           <Bell size={20} aria-hidden="true" />
         </header>
@@ -229,32 +227,6 @@ export function NotificationSettings({
                       onChange={(event) => void onUpdatePreference(preference, { enabled: event.target.checked })}
                     />
                     Notify for this connection
-                  </label>
-                  <label htmlFor={`notification-relax-${id}`}>
-                    <input
-                      id={`notification-relax-${id}`}
-                      name={`notification-${id}-running-to-relax`}
-                      type="checkbox"
-                      role="switch"
-                      aria-checked={preference.runningToRelax}
-                      checked={preference.runningToRelax}
-                      disabled={!auth || busyKeys.has(key) || !preference.enabled}
-                      onChange={(event) => void onUpdatePreference(preference, { runningToRelax: event.target.checked })}
-                    />
-                    Agent running to relax
-                  </label>
-                  <label htmlFor={`notification-error-${id}`}>
-                    <input
-                      id={`notification-error-${id}`}
-                      name={`notification-${id}-running-to-error`}
-                      type="checkbox"
-                      role="switch"
-                      aria-checked={preference.runningToError}
-                      checked={preference.runningToError}
-                      disabled={!auth || busyKeys.has(key) || !preference.enabled}
-                      onChange={(event) => void onUpdatePreference(preference, { runningToError: event.target.checked })}
-                    />
-                    Agent running to error
                   </label>
                 </div>
                 {preference.enabled ? <CheckCircle2 className="settings-notification-status-ok" size={18} aria-label="Notifications enabled" /> : <CircleAlert className="settings-notification-status-muted" size={18} aria-label="Notifications disabled" />}

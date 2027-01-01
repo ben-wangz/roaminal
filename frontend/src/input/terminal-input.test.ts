@@ -20,7 +20,7 @@ describe('terminal input model', () => {
     expect(tmuxCommand('k', 'd')).toBe('\u000bd');
   });
 
-  it('builds tmux and codex keys from the same values sent to runtime', () => {
+  it('builds tmux keys from the same values sent to runtime', () => {
     const tmux = contextualKeys(instance(), 'tmux');
     expect(tmux[0].label).toBe('Ctrl+K');
     expect(tmux[0].value).toBe('\u000b');
@@ -32,12 +32,8 @@ describe('terminal input model', () => {
     expect(tmux.find((key) => key.id === 'tmux-detach')?.value).toBe('\u000bd');
     expect(tmux.find((key) => key.id === 'tmux-split-window')?.label).toBe('Ctrl+K "');
     expect(tmux.find((key) => key.id === 'tmux-split-window')?.value).toBe('\u000b"');
-    const codex = contextualKeys(instance(), 'codex');
-    expect(codex.find((key) => key.id === 'commit-and-push')?.value).toBe('commit and push');
-    expect(codex.find((key) => key.id === 'model')?.value).toBe('/model');
-    expect(codex.find((key) => key.id === 'compact')?.value).toBe('/compact');
-    expect(codex.every((key) => !key.value.includes('\n'))).toBe(true);
-    expect(codex.find((key) => key.id === 'compact')?.kind).toBe('text');
+    expect(contextualKeys(instance(), 'common')).toEqual([]);
+    expect(contextualKeys(instance(), 'tmux').some((key) => key.id === 'compact')).toBe(false);
   });
 
   it('uses safe defaults and disables unsupported tmux prefixes', () => {

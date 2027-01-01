@@ -40,7 +40,7 @@ export function useMessages({ auth, heartbeatState, nativeKeyboardOpen, onToast 
       if (authenticatedRef.current) {
         const baselinePage = baseline || !controller.getSnapshot().hydrated;
         const incoming = controller.applyPage(page, { baseline: baselinePage });
-        if (!baselinePage) for (const message of incoming) notifyAgentMessage(message);
+        if (!baselinePage && incoming.length > 0) notifyAgentMessage();
       }
     } catch {
       if (retryTimer.current === null) {

@@ -10,8 +10,6 @@ export type NotificationPreference = {
   connectionDefinitionId: string;
   tmuxSessionName: string;
   enabled: boolean;
-  runningToRelax: boolean;
-  runningToError: boolean;
 };
 
 export function notificationPreferenceKey(connectionDefinitionId: string, tmuxSessionName: string): string {

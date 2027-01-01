@@ -1,7 +1,7 @@
 import type { ConnectionInstanceSummary } from '../terminal/terminal-protocol';
-import { controlKey, literal, pageDown, pageUp, tmuxCommand, tmuxCopyMode, tmuxPrefix } from './terminal-input';
+import { literal, pageDown, pageUp, tmuxCommand, tmuxCopyMode, tmuxPrefix } from './terminal-input';
 
-export type ContextualMode = 'common' | 'tmux' | 'codex';
+export type ContextualMode = 'common' | 'tmux';
 export type ContextualKey = { id: string; label: string; ariaLabel: string; value: string; disabled?: boolean; kind?: 'text' };
 
 export function defaultContextualMode(instance: ConnectionInstanceSummary | null): ContextualMode {
@@ -38,14 +38,5 @@ export function contextualKeys(instance: ConnectionInstanceSummary | null, mode:
       { id: 'quit', label: 'q', ariaLabel: 'Send q', value: literal('q') }
     ];
   }
-  if (mode === 'common') return [];
-  return [
-    { id: 'ctrl-t', label: 'Ctrl+T', ariaLabel: 'Send Ctrl+T', value: controlKey('t') },
-    { id: 'page-up', label: 'PageUp', ariaLabel: 'Send PageUp', value: pageUp },
-    { id: 'page-down', label: 'PageDown', ariaLabel: 'Send PageDown', value: pageDown },
-    { id: 'quit', label: 'q', ariaLabel: 'Send q', value: literal('q') },
-    { id: 'commit-and-push', label: 'commit and push', ariaLabel: 'Type commit and push', value: literal('commit and push'), kind: 'text' },
-    { id: 'model', label: '/model', ariaLabel: 'Type slash model', value: literal('/model'), kind: 'text' },
-    { id: 'compact', label: '/compact', ariaLabel: 'Type slash compact', value: literal('/compact'), kind: 'text' },
-  ];
+  return [];
 }

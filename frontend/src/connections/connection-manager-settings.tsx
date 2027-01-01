@@ -29,7 +29,7 @@ const SECTION_COPY: Record<SettingsSection, { eyebrow: string; title: string; de
   notifications: {
     eyebrow: 'NOTIFICATIONS',
     title: 'Notifications',
-    description: 'Choose when Roaminal may notify you about Agent state changes.',
+    description: 'Choose which connections may notify you while this page is in the background.',
   },
   sessions: {
     eyebrow: 'LOGIN SESSIONS',

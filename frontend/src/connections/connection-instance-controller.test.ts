@@ -87,16 +87,20 @@ describe('connection instance controller', () => {
 
   it('keeps contextual keyboard mode per connection instance without mutating the shell', () => {
     const controller = new ConnectionInstanceController();
-    const tmux = instance('tmux', { tmuxEnabled: true });
-    const codex = instance('codex');
+    const first = instance('first', { tmuxEnabled: true });
+    const second = instance('second');
 
-    expect(controller.contextualMode(tmux)).toBe('common');
-    expect(controller.contextualMode(codex)).toBe('common');
-    controller.setContextualMode(tmux, 'codex');
-    controller.setContextualMode(codex, 'tmux');
+    expect(controller.contextualMode(first)).toBe('common');
+    expect(controller.contextualMode(second)).toBe('common');
+    expect(controller.contextualMode(null)).toBe('common');
+    controller.setContextualMode(first, 'tmux');
+    controller.setContextualMode(second, 'tmux');
 
-    expect(controller.contextualMode(tmux)).toBe('codex');
-    expect(controller.contextualMode(codex)).toBe('tmux');
-    expect(controller.getSnapshot().contextualModes).toEqual({ tmux: 'codex', codex: 'tmux' });
+    expect(controller.contextualMode(first)).toBe('tmux');
+    expect(controller.contextualMode(second)).toBe('tmux');
+    expect(controller.getSnapshot().contextualModes).toEqual({ first: 'tmux', second: 'tmux' });
+    controller.setContextualMode(first, 'common');
+    expect(controller.contextualMode(first)).toBe('common');
+    expect(controller.contextualMode(second)).toBe('tmux');
   });
 });

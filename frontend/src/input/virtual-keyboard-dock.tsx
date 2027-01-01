@@ -56,16 +56,16 @@ export function VirtualKeyboardDock({
   return (
     <div className="virtual-keyboard-content" aria-label="Virtual keyboard" data-testid="virtual-keyboard-dock">
       <div className="virtual-keyboard-mode" role="group" aria-label="Virtual keyboard mode">
-        {(['common', 'tmux', 'codex'] as const).map((value) => (
+        {(['common', 'tmux'] as const).map((value) => (
           <button key={value} type="button" aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => onModeChange(value)}>
-            {value === 'common' ? 'Common' : value === 'tmux' ? 'Tmux' : 'Codex'}
+            {value === 'common' ? 'Common' : 'Tmux'}
           </button>
         ))}
       </div>
       {!enabled && <span className="virtual-keyboard-status" role="status">{disabledReason}</span>}
       <div className="virtual-keyboard-sections">
         <section className="virtual-keyboard-section" aria-label={`${mode} keys`}>
-          <span className="virtual-keyboard-section-label">{mode === 'common' ? 'Common' : mode === 'tmux' ? 'Tmux' : 'Codex'}</span>
+          <span className="virtual-keyboard-section-label">{mode === 'common' ? 'Common' : 'Tmux'}</span>
           {mode === 'common' ? (
             <CommonKeyboard enabled={enabled} onSend={sendKey} onPaste={pasteClipboard} />
           ) : (

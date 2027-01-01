@@ -33,7 +33,7 @@ describe('unified notification settings', () => {
     expect(focus).toContain('_00');
   });
 
-  it('renders one parent and two child switches for each tmux target', () => {
+  it('renders a single connection switch for each tmux target', () => {
     const html = renderToStaticMarkup(
       <NotificationSettings
         auth={{ accessToken: 'token', accessTokenExpiresAt: '', refreshToken: 'refresh', refreshTokenExpiresAt: '' }}
@@ -53,8 +53,9 @@ describe('unified notification settings', () => {
     expect(html).toContain('build-host');
     expect(html).toContain('tmux:team');
     expect(html).toContain('name="notification-definition-1_00team-enabled"');
-    expect(html).toContain('name="notification-definition-1_00team-running-to-relax"');
-    expect(html).toContain('name="notification-definition-1_00team-running-to-error"');
+    expect(html).not.toContain('running-to-relax');
+    expect(html).not.toContain('running-to-error');
+    expect(html).not.toContain('Agent state transitions');
     expect(html).not.toContain('\x00');
   });
 });

@@ -97,7 +97,7 @@ export class ConnectionInstanceController {
   }
 
   contextualMode(instance: ConnectionInstanceSummary | null): ContextualMode {
-    if (!instance) return 'codex';
+    if (!instance) return 'common';
     return this.state.contextualModes[instance.connectionInstanceId] || defaultContextualMode(instance);
   }
 
