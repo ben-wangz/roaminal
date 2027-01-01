@@ -22,6 +22,7 @@ import { useAppController } from './app-controller';
 import { useConnectionInstanceController } from '../connections/connection-instance-controller';
 import { useMobileKeyboard } from '../input/use-mobile-keyboard';
 import { useMessages } from '../messages/use-messages';
+import { useMessagePreferences } from '../messages/use-message-preferences';
 import { useFullscreen } from './use-fullscreen';
 import { useBrowserNotifications } from '../status/use-browser-notifications';
 import { useNotificationNavigation } from './use-notification-navigation';
@@ -193,6 +194,7 @@ export function AppShell() {
     nativeKeyboardOpen: mobileKeyboard.keyboardOpen,
     onToast: showToast,
   });
+  const messagePreferences = useMessagePreferences({ auth, onToast: showToast });
   const handleNotificationClick = useNotificationNavigation({
     auth,
     messageCenter,
@@ -257,6 +259,7 @@ export function AppShell() {
     nativeKeyboardOpen: mobileKeyboard.keyboardOpen,
     messageButtonRef,
     messageCenter,
+    messagePreferences,
     connections,
     connectionInstanceLayout: sidebarLayout,
     actions,

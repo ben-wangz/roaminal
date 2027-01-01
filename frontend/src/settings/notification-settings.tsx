@@ -1,15 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCircle2, CircleAlert } from 'lucide-react';
 import type { AuthState } from '../auth/auth-storage';
 import type { ConnectionDefinition } from '../connections/connection-api';
-import { notificationPreferenceKey, saveNotificationPreference, type NotificationPreference } from '../status/notification-api';
-import {
-  notificationPreferencesSnapshot,
-  hasLoadedNotificationPreferences,
-  synchronizeNotificationPreferences,
-  updateNotificationPreference as updateBrowserNotificationPreference,
-  type NotificationState,
-} from '../status/notification-service';
+import { notificationPreferenceKey, type NotificationPreference } from '../status/notification-api';
+import type { NotificationState } from '../status/notification-service';
+import { useNotificationPreferences } from '../status/use-notification-preferences';
 import type { ToastKind } from '../ui/toast';
 
 type Props = {
@@ -41,56 +36,10 @@ type NotificationSettingsControllerParams = {
 };
 
 export function useNotificationSettingsController({ auth, active, onToast }: NotificationSettingsControllerParams) {
-  const [preferences, setPreferences] = useState<NotificationPreference[]>(notificationPreferencesSnapshot);
-  const [loading, setLoading] = useState(false);
-  const [busyKeys, setBusyKeys] = useState<Set<string>>(() => new Set());
-  const onToastRef = useRef(onToast);
-  onToastRef.current = onToast;
-
-  useEffect(() => {
-    if (!auth) {
-      setPreferences([]);
-      return;
-    }
-    if (!active) return;
-    if (hasLoadedNotificationPreferences()) {
-      setPreferences(notificationPreferencesSnapshot());
-      return;
-    }
-    let mounted = true;
-    setLoading(true);
-    void synchronizeNotificationPreferences(auth).then(() => {
-      if (mounted) setPreferences(notificationPreferencesSnapshot());
-    }).finally(() => {
-      if (mounted) setLoading(false);
-    });
-    return () => { mounted = false; };
-  }, [active, auth]);
-
+  const { preferences, loading, busyKeys, updatePreference: persist } = useNotificationPreferences({ auth, active, onToast });
   const updatePreference = useCallback(async (current: NotificationPreference, update: Partial<NotificationPreference>) => {
-    if (!auth) return;
-    const key = notificationTargetKey(current.connectionDefinitionId, current.tmuxSessionName);
-    if (busyKeys.has(key)) return;
-    const previous = preferences.find((item) => notificationTargetKey(item.connectionDefinitionId, item.tmuxSessionName) === key) || current;
-    const next = { ...previous, ...update };
-    setBusyKeys((items) => new Set(items).add(key));
-    setPreferences((items) => [...items.filter((item) => notificationTargetKey(item.connectionDefinitionId, item.tmuxSessionName) !== key), next]);
-    try {
-      const saved = await saveNotificationPreference(auth, next);
-      setPreferences((items) => [...items.filter((item) => notificationTargetKey(item.connectionDefinitionId, item.tmuxSessionName) !== key), saved]);
-      updateBrowserNotificationPreference(saved);
-    } catch (error) {
-      setPreferences((items) => [...items.filter((item) => notificationTargetKey(item.connectionDefinitionId, item.tmuxSessionName) !== key), previous]);
-      onToastRef.current((error as Error).message, 'error');
-    } finally {
-      setBusyKeys((items) => {
-        const nextItems = new Set(items);
-        nextItems.delete(key);
-        return nextItems;
-      });
-    }
-  }, [auth, busyKeys, preferences]);
-
+    await persist(current, update);
+  }, [persist]);
   return { preferences, loading, busyKeys, updatePreference };
 }
 

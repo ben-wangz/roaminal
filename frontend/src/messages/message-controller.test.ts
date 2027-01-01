@@ -175,6 +175,27 @@ describe('MessageController', () => {
     expect(controller.getSnapshot().clearConfirming).toBe(false);
   });
 
+  it('counts terminal lifecycle kinds in unread state and surfaces them as notices', () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new MessageController();
+      controller.applyPage(page([message(1)]), { baseline: true });
+      const incoming = [
+        message(3, { kind: 'terminal_transport_lost', severity: 'info', text: 'SSH transport lost' }),
+        message(2, { kind: 'terminal_retirement', severity: 'info', text: 'Connection instance retired' }),
+        message(1),
+      ];
+      controller.applyPage(page(incoming, { revision: 2, latestSequence: 3, unreadCount: 2 }));
+      expect(controller.getSnapshot().unreadCount).toBe(2);
+      expect(controller.getSnapshot().messages[0].kind).toBe('terminal_transport_lost');
+      expect(controller.getSnapshot().notices.map((notice) => notice.message?.kind)).toEqual(['terminal_transport_lost', 'terminal_retirement']);
+      controller.markReadOptimistic(3);
+      expect(controller.getSnapshot().unreadCount).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('only treats live message targets as navigable and prefers the active live target', () => {
     const exited = connection('exited', 'exited');
     const firstLive = connection('live-1');

@@ -19,6 +19,7 @@ import type { useMessages } from '../messages/use-messages';
 import type { Dialog } from './app-shell-overlays';
 import type { AuthState } from '../auth/auth-storage';
 import type { SettingsSection } from '../settings/settings-model';
+import type { MessagePreferencesPanel } from '../messages/message-center';
 
 export type AppShellViewProps = {
   page: AppPage;
@@ -35,6 +36,7 @@ export type AppShellViewProps = {
   nativeKeyboardOpen: boolean;
   messageButtonRef: RefObject<HTMLButtonElement | null>;
   messageCenter: ReturnType<typeof useMessages>;
+  messagePreferences: MessagePreferencesPanel;
   connections: ConnectionInstanceSummary[];
   connectionInstanceLayout: ConnectionInstanceLayout;
   loginSessionId: string;

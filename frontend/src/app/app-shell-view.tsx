@@ -24,6 +24,7 @@ export function AppShellView({
   nativeKeyboardOpen,
   messageButtonRef,
   messageCenter,
+  messagePreferences,
   connections,
   connectionInstanceLayout,
   loginSessionId,
@@ -194,6 +195,7 @@ export function AppShellView({
             onBeginClearConfirmation={messageCenter.beginClearConfirmation}
             onCancelClearConfirmation={messageCenter.cancelClearConfirmation}
             onClearMessages={messageCenter.clearMessages}
+            preferencesPanel={messagePreferences}
           />
           <MessageNoticeStack
             state={messageCenter.state}

@@ -3,10 +3,19 @@ import type { AuthState } from '../auth/auth-storage';
 
 export type MessageSeverity = 'info' | 'success' | 'error';
 
+export type AgentMessageKind =
+  | 'agent_reporting_ready'
+  | 'codex_turn_completed'
+  | 'codex_turn_failed'
+  | 'agent_state_transition'
+  | 'connection_notice'
+  | 'terminal_retirement'
+  | 'terminal_transport_lost';
+
 export type AgentMessage = {
   messageId: string;
   sequence: number;
-  kind: 'agent_reporting_ready' | 'codex_turn_completed' | 'codex_turn_failed' | 'agent_state_transition';
+  kind: AgentMessageKind;
   severity: MessageSeverity;
   text: string;
   occurredAt: string;

@@ -1,11 +1,21 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { CheckCheck, CheckCircle2, CircleAlert, Info, Trash2, X } from 'lucide-react';
+import { CheckCheck, Trash2, X } from 'lucide-react';
 import type { ConnectionInstanceSummary } from '../terminal/terminal-protocol';
 import { connectionDisplayName } from '../status/connection-label';
 import type { AgentMessage } from './message-api';
+import { messageIcon, messageKindMeta } from './message-kind';
 import type { MessageControllerState, MessageNotice } from './message-controller';
+import { TerminalLifecyclePreferences } from './message-preferences';
 
 export type MessageTarget = { label: string; connectionInstanceId: string | null; connected: boolean };
+
+export type MessagePreferencesPanel = {
+  definitions: Array<{ connectionDefinitionId: string; hostAlias?: string; tmux?: { enabled: boolean; sessionName: string } }>;
+  preferences: Array<{ connectionDefinitionId: string; tmuxSessionName: string; enabled: boolean }>;
+  loading: boolean;
+  busyKeys: ReadonlySet<string>;
+  onUpdatePreference: (target: { connectionDefinitionId: string; tmuxSessionName: string }, update: Partial<{ enabled: boolean }>) => Promise<unknown> | unknown;
+};
 
 type SharedProps = {
   state: MessageControllerState;
@@ -25,6 +35,7 @@ type PopoverProps = SharedProps & {
   onBeginClearConfirmation: () => void;
   onCancelClearConfirmation: () => void;
   onClearMessages: () => Promise<void>;
+  preferencesPanel?: MessagePreferencesPanel;
 };
 
 export function MessagePopover({
@@ -38,6 +49,7 @@ export function MessagePopover({
   onUnavailableTarget,
   onLoadOlder,
   onDeleteMessage,
+  preferencesPanel,
   onBeginClearConfirmation,
   onCancelClearConfirmation,
   onClearMessages,
@@ -126,24 +138,28 @@ export function MessagePopover({
         ))}
         {state.loading && state.messages.length > 0 && <p className="message-loading">Loading...</p>}
       </div>
+      {preferencesPanel && (
+        <TerminalLifecyclePreferences
+          definitions={preferencesPanel.definitions}
+          preferences={preferencesPanel.preferences}
+          loading={preferencesPanel.loading}
+          busyKeys={preferencesPanel.busyKeys}
+          onUpdatePreference={preferencesPanel.onUpdatePreference}
+        />
+      )}
     </section>
   );
 }
 
-function MessageRow({
-  message,
-  target,
-  deleting,
-  onClick,
-  onDelete,
-}: {
+function MessageRow({ message, target, deleting, onClick, onDelete }: {
   message: AgentMessage;
   target: MessageTarget;
   deleting: boolean;
   onClick: () => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
-  const StatusIcon = messageIcon(message.severity);
+  const meta = messageKindMeta(message.kind);
+  const StatusIcon = messageIcon(message.severity, message.kind);
   const occurred = Date.parse(message.occurredAt);
   const exactTime = Number.isFinite(occurred) ? new Date(occurred).toLocaleString() : message.occurredAt;
   return (
@@ -153,7 +169,7 @@ function MessageRow({
           <StatusIcon className="message-status-icon" aria-hidden="true" size={16} />
           <span className="message-row-copy">
             <strong title={target.label}>{target.label}</strong>
-            <span>{message.text}</span>
+            <span><span className="message-kind-chip">{meta.label}</span> {message.text}</span>
             {!target.connected && <small>Not connected</small>}
           </span>
           <time dateTime={message.occurredAt} title={exactTime}>{relativeTime(occurred)}</time>
@@ -205,18 +221,13 @@ export function MessageNoticeStack({
   );
 }
 
-function MessageNoticeItem({
-  notice,
-  target,
-  onClick,
-  onDismiss,
-}: {
+function MessageNoticeItem({ notice, target, onClick, onDismiss }: {
   notice: MessageNotice;
   target: MessageTarget | null;
   onClick: () => Promise<void>;
   onDismiss: () => void;
 }) {
-  const StatusIcon = messageIcon(notice.severity);
+  const StatusIcon = messageIcon(notice.severity, notice.message?.kind);
   const clickable = Boolean(notice.message && target?.connectionInstanceId);
   const occurred = notice.message ? Date.parse(notice.message.occurredAt) : Number.NaN;
   const timestamp = Number.isFinite(occurred) ? occurred : notice.createdAt;
@@ -237,12 +248,6 @@ function MessageNoticeItem({
       </button>
     </article>
   );
-}
-
-function messageIcon(severity: AgentMessage['severity'] | MessageNotice['severity']) {
-  if (severity === 'success') return CheckCircle2;
-  if (severity === 'error') return CircleAlert;
-  return Info;
 }
 
 export function resolveMessageTarget(message: AgentMessage, connections: ConnectionInstanceSummary[], activeID: string | null): MessageTarget {

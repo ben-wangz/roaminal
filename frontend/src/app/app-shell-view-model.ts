@@ -23,6 +23,7 @@ type ViewActions = ReturnType<typeof useAppShellViewActions>;
 type Fullscreen = ReturnType<typeof useFullscreen>;
 type Notifications = ReturnType<typeof useBrowserNotifications>;
 type MessageCenter = ReturnType<typeof useMessages>;
+type MessagePreferences = AppShellViewProps['messagePreferences'];
 type WorkspaceActions = {
   handleSelectWorkspaceTool: AppShellViewProps['onSelectWorkspaceTool'];
   handleCollapseWorkspaceTool: AppShellViewProps['onCollapseWorkspaceTool'];
@@ -38,6 +39,7 @@ type Params = {
   nativeKeyboardOpen: boolean;
   messageButtonRef: RefObject<HTMLButtonElement | null>;
   messageCenter: MessageCenter;
+  messagePreferences: MessagePreferences;
   connections: ConnectionInstanceSummary[];
   connectionInstanceLayout: ConnectionInstanceLayout;
   actions: AppActions;
@@ -72,6 +74,7 @@ export function buildAppShellViewProps({
   nativeKeyboardOpen,
   messageButtonRef,
   messageCenter,
+  messagePreferences,
   connections,
   connectionInstanceLayout,
   actions,
@@ -111,6 +114,7 @@ export function buildAppShellViewProps({
     nativeKeyboardOpen,
     messageButtonRef,
     messageCenter,
+    messagePreferences,
     connections,
     connectionInstanceLayout,
     loginSessionId: actions.currentAuthSessionId,
