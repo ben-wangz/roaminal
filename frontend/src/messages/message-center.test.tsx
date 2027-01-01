@@ -137,6 +137,37 @@ describe('message center terminal lifecycle rendering', () => {
     expect(busy).toContain('disabled=""');
   });
 
+  it('explains the empty state on a fresh install instead of showing a bare surface', () => {
+    const html = render({ messages: [] }, preferencesPanel());
+    expect(html).toContain('data-testid="message-empty"');
+    expect(html).toContain('message-empty-title');
+    expect(html).toContain('No notices yet');
+    expect(html).toContain('When a connection instance retires or its SSH transport is lost, the notice appears here.');
+    expect(html).toContain('Lifecycle alerts can be switched on per connection below.');
+    expect(html).toContain('Connection instance retirement');
+    expect(html).toContain('SSH transport loss');
+    expect(html).not.toContain('message-row-shell');
+  });
+
+  it('points to Settings when the preferences panel is not shown', () => {
+    const html = render({ messages: [] });
+    expect(html).toContain('No notices yet');
+    expect(html).toContain('Lifecycle alerts can be switched on per connection in Settings → Notifications.');
+    expect(html).toContain('SSH transport loss');
+  });
+
+  it('renders the message list when messages exist instead of the empty state', () => {
+    const html = render({
+      messages: [message(1, { kind: 'terminal_retirement', text: 'Connection instance retired' })],
+      unreadCount: 1,
+      latestSequence: 1,
+    });
+    expect(html).toContain('message-row-shell');
+    expect(html).toContain('Connection instance retired');
+    expect(html).not.toContain('data-testid="message-empty"');
+    expect(html).not.toContain('No notices yet');
+  });
+
   it('explains when there is no tmux-enabled connection to notify for', () => {
     const html = render({}, preferencesPanel({ definitions: [] }));
     expect(html).toContain('No tmux-enabled connections to notify for.');

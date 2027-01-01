@@ -5,6 +5,7 @@ import { connectionDisplayName } from '../status/connection-label';
 import type { AgentMessage } from './message-api';
 import { messageIcon, messageKindMeta } from './message-kind';
 import type { MessageControllerState, MessageNotice } from './message-controller';
+import { MessageEmptyState } from './message-empty-state';
 import { TerminalLifecyclePreferences } from './message-preferences';
 
 export type MessageTarget = { label: string; connectionInstanceId: string | null; connected: boolean };
@@ -119,7 +120,7 @@ export function MessagePopover({
         }}
       >
         {state.messages.length === 0 ? (
-          <p className="message-empty">No messages yet.</p>
+          <MessageEmptyState withPreferences={Boolean(preferencesPanel)} />
         ) : state.messages.map((message) => (
           <MessageRow
             key={message.messageId}
