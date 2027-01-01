@@ -23,6 +23,12 @@ func IsSafeConnectionLabel(value string) bool {
 	return true
 }
 
+const (
+	MessageKindConnectionNotice      = "connection_notice"
+	MessageKindTerminalRetirement    = "terminal_retirement"
+	MessageKindTerminalTransportLost = "terminal_transport_lost"
+)
+
 // MessageDraft is the internal write contract for a durable message.
 // Endpoint and event identifiers never cross the HTTP presentation boundary.
 // Records persisted by earlier releases may carry additional agent fields;
@@ -67,6 +73,10 @@ func (r MessageRecord) Text() string {
 		return "Codex turn failed"
 	case "agent_state_transition":
 		return "Agent state changed"
+	case MessageKindTerminalRetirement:
+		return "Connection instance retired"
+	case MessageKindTerminalTransportLost:
+		return "SSH transport lost"
 	default:
 		return "Message"
 	}

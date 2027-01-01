@@ -23,6 +23,10 @@ type Transport struct {
 	AuxiliaryChannels  int
 	OwnerClosed        bool
 	Draining           bool
+	// LossReported is set once a dead control socket for this transport has
+	// been reported to the terminal runtime, so repeated probes never emit
+	// duplicate transport-loss messages. It is guarded by the pool mutex.
+	LossReported bool
 }
 
 func newTransportPool() *TransportPool {

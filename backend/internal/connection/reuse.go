@@ -42,7 +42,7 @@ func (m *Manager) createReuseOwned(ctx context.Context, definitionID, alias stri
 		m.transportPool.mu.Unlock()
 		return Summary{}, ErrTransportDraining
 	}
-	if !m.transportReady(transport) {
+	if !m.probeTransport(transport) {
 		return Summary{}, ErrTransportUnavailable
 	}
 	if resolved.Option.Enabled {

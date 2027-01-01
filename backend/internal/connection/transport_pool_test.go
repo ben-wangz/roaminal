@@ -83,7 +83,8 @@ func (r *transportTestRuntime) CreatePendingProcessOwned(context.Context, domain
 func (r *transportTestRuntime) CreateProcessWithExit(context.Context, domain.ConnectionInstanceMeta, []string, []string, ports.TerminalExitHook) (ports.TerminalInstanceSummary, error) {
 	return ports.TerminalInstanceSummary{}, errors.New("not implemented")
 }
-func (r *transportTestRuntime) MarkSourceState(string, string) error { return nil }
+func (r *transportTestRuntime) MarkSourceState(string, string) error    { return nil }
+func (r *transportTestRuntime) RecordTransportLost(string, string) bool { return false }
 func (r *transportTestRuntime) MarkGenerationResult(context.Context, string, string, string) error {
 	return nil
 }

@@ -56,7 +56,7 @@ func (m *Manager) remoteTransport(id string) (*Transport, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !m.transportReady(transport) {
+	if !m.probeTransport(transport) {
 		logRemoteTransportUnavailable(id, summary, "control_socket_unavailable")
 		return nil, ports.ErrTransportUnavailable
 	}

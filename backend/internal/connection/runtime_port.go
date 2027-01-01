@@ -58,7 +58,7 @@ func (m *Manager) remoteCapability(summary Summary) ports.RemoteCapability {
 	}
 	draining, state, accepts := transport.Draining, transport.SourceState, transportAcceptsAuxiliary(transport)
 	m.transportPool.mu.Unlock()
-	if !accepts || !m.transportReady(transport) {
+	if !accepts || !m.probeTransport(transport) {
 		return ports.RemoteCapability{Status: "transport_unavailable", Retryable: true, Reason: "SSH control transport is unavailable"}
 	}
 	if draining {

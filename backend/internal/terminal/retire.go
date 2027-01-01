@@ -55,6 +55,7 @@ func (m *Manager) retireSession(parent context.Context, session *Session) error 
 	}
 
 	m.removeRetired(session, meta.ID)
+	m.recordRetirement(meta)
 	if m.worker != nil {
 		if err := m.worker.CloseSession(ctx, meta.ID); err != nil && !errors.Is(err, os.ErrNotExist) && ctx.Err() == nil {
 			fmt.Fprintf(os.Stderr, "Roaminal worker session %s cleanup warning: %v\n", meta.ID, err)

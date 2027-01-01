@@ -113,3 +113,33 @@ func (n *testNotifier) Notify(record domain.MessageRecord) {
 		n.onNotify()
 	}
 }
+
+func TestTerminalLifecycleKindsPresentAndPersist(t *testing.T) {
+	store, err := persistence.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	notifier := &testNotifier{}
+	service := NewWithNotifier(persistence.NewRepositories(store).Messages, &testIDs{}, notifier)
+	now := time.Now().UTC()
+	for index, kind := range []string{domain.MessageKindTerminalRetirement, domain.MessageKindTerminalTransportLost} {
+		draft := domain.MessageDraft{
+			Kind: kind, Severity: "info", OccurredAt: now, ReceivedAt: now,
+			FallbackLabel: "tmux:team", TmuxSessionName: "team",
+			ConnectionInstanceIDs: []string{"instance-1"}, IdempotencyKey: "lifecycle-" + string(rune('a'+index)),
+		}
+		if _, _, err := service.AppendMessage(draft); err != nil {
+			t.Fatalf("append %s: %v", kind, err)
+		}
+	}
+	page, err := service.List(10, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Messages) != 2 || page.Messages[0].Text != "SSH transport lost" || page.Messages[1].Text != "Connection instance retired" {
+		t.Fatalf("lifecycle page = %+v", page.Messages)
+	}
+	if len(notifier.records) != 2 || notifier.records[0].Kind != domain.MessageKindTerminalRetirement || notifier.records[1].Kind != domain.MessageKindTerminalTransportLost {
+		t.Fatalf("notifier records = %+v", notifier.records)
+	}
+}

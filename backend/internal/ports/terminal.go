@@ -51,6 +51,7 @@ type TerminalRuntime interface {
 	CreatePendingProcessOwned(context.Context, domain.ConnectionInstanceMeta, []string, []string, string, func(string), TerminalExitHook) (TerminalInstanceSummary, error)
 	CreateProcessWithExit(context.Context, domain.ConnectionInstanceMeta, []string, []string, TerminalExitHook) (TerminalInstanceSummary, error)
 	MarkSourceState(string, string) error
+	RecordTransportLost(id, ownerID string) bool
 	MarkGenerationResult(context.Context, string, string, string) error
 	SetTitle(string, *string) (TerminalInstanceSummary, error)
 	AbortPending(context.Context, string) error

@@ -123,6 +123,10 @@ func (s *InstanceService) MarkSourceState(id, state string) error {
 	return s.runtime.MarkSourceState(id, state)
 }
 
+func (s *InstanceService) RecordTransportLost(id, ownerID string) bool {
+	return s.runtime.RecordTransportLost(id, ownerID)
+}
+
 func (s *InstanceService) MarkGenerationResult(ctx context.Context, id, state, detail string) error {
 	return s.runtime.MarkGenerationResult(ctx, id, state, detail)
 }

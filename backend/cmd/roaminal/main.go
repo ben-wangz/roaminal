@@ -115,10 +115,12 @@ func serve(ctx context.Context, cfg config.Config, store *db.Store, sshRoot *ssh
 	if err := notificationService.Prune(context.Background()); err != nil {
 		log.Printf("level=INFO event=web_push_startup_prune_failed error_type=%T", err)
 	}
+	messageService := messages.NewWithNotifier(store, idGenerator, notificationService)
 	terminalRuntime = terminal.NewManagerWithRepositories(cfg, terminal.Repositories{
 		Instances: store, Audit: store, Snapshots: store, PersistenceDegraded: store.PersistenceDegraded,
 		RetireConnectionInstance: store.RetireConnectionInstance,
 	}, terminalWorker, clockSource, idGenerator, bootID)
+	terminalRuntime.SetMessageSink(messageService)
 	terminals := connection.NewManager(connection.Dependencies{
 		Config: cfg, Runtime: terminalRuntime, Clock: clockSource, IDs: idGenerator, Random: randomSource,
 		Definitions: definitions, Keys: keyInventory,
@@ -146,7 +148,6 @@ func serve(ctx context.Context, cfg config.Config, store *db.Store, sshRoot *ssh
 	if err != nil {
 		return err
 	}
-	messageService := messages.NewWithNotifier(store, idGenerator, notificationService)
 	fileSystem := filesystem.NewWithRepositories(terminals, definitions, store, cfg.StateDir, filesystem.Dependencies{Clock: clockSource, Random: randomSource})
 	imagePreview := imagepreview.New(imagepreview.Options{
 		CacheDir:          cfg.FilesystemImagePreviewCacheDir,

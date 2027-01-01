@@ -47,7 +47,7 @@ func (m *Manager) acquireAuxiliary(ctx context.Context, transport *Transport) bo
 		default:
 		}
 	}
-	if m.transportReady(transport) {
+	if m.probeTransport(transport) {
 		return true
 	}
 	m.releaseAuxiliary(transport)

@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/ben-wangz/roaminal/backend/internal/ports"
-	"github.com/ben-wangz/roaminal/backend/internal/processenv"
 )
 
 func (m *Manager) watchSources(ctx context.Context) {
@@ -115,18 +114,6 @@ func transportSourceState(transport *Transport, revisions map[string]string, unr
 		return "changed"
 	}
 	return ""
-}
-
-func (m *Manager) transportReady(transport *Transport) bool {
-	if !m.validControlPath(transport.ControlPath) {
-		return false
-	}
-	if m.sshPath == "" {
-		return false
-	}
-	cmd := exec.Command(m.sshPath, "-F", "none", "-S", transport.ControlPath, "-O", "check", "--", transport.Alias)
-	cmd.Env = processenv.Environment()
-	return cmd.Run() == nil
 }
 
 func (m *Manager) validControlPath(path string) bool {

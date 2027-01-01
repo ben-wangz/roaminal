@@ -111,6 +111,7 @@ type Manager struct {
 	storage            *repositoryScope
 	fatal              chan error
 	runtimeID          string
+	messageSink        LifecycleMessageSink
 }
 
 var _ ports.TerminalRuntime = (*Manager)(nil)
