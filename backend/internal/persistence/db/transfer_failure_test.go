@@ -54,8 +54,18 @@ func malformedMessageTransfer(t *testing.T, backup []byte) []byte {
 		t.Fatal("missing fixture message")
 	}
 	// The row still decodes and its checksum matches, but the mirrored
-	// timestamp column no longer matches the draft.
-	bad[offset+len(needle)] = '9'
+	// timestamp column no longer matches the draft. The fixture timestamp is
+	// time.Now(), so the nanosecond value starts with any digit; always
+	// change it to a different one instead of assuming it is not already 9.
+	digit := offset + len(needle)
+	replacement := byte('9')
+	if bad[digit] == replacement {
+		replacement = '8'
+	}
+	if bad[digit] < '0' || bad[digit] > '9' {
+		t.Fatalf("unexpected ReceivedNano value: %q", bad[digit])
+	}
+	bad[digit] = replacement
 	body := bad[:len(bad)-sha256.Size]
 	digest := sha256.Sum256(body)
 	copy(bad[len(body):], digest[:])
