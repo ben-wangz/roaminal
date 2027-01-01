@@ -65,7 +65,7 @@ func (s *Service) Stat(ctx context.Context, id, relative, revision string) (Entr
 	if runErr != nil {
 		return Entry{}, RootContext{}, mapStatError(runErr)
 	}
-	return makeEntry(root, clean, raw), root, nil
+	return s.sniffStatMIME(ctx, id, root, clean, makeEntry(root, clean, raw)), root, nil
 }
 
 func makeEntry(root RootContext, parent string, raw ports.RemoteFileEntry) Entry {

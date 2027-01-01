@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -38,11 +39,9 @@ func TestRemoteScriptsUseNulProtocolAndBoundedContent(t *testing.T) {
 		t.Fatalf("unexpected stat: %v %#v", err, statEntries)
 	}
 	if statEntries[0].MIMEType != "" {
-		// The development host does not necessarily have file(1) installed;
-		// when it is available, the stat frame must carry a valid detected type.
-		if statEntries[0].MIMEType != "text/plain" {
-			t.Fatalf("unexpected detected MIME type: %q", statEntries[0].MIMEType)
-		}
+		// statScript never probes MIME on the target: the field is emitted as
+		// "-" and the backend classifies content itself.
+		t.Fatalf("statScript must emit an empty MIME field, got %q", statEntries[0].MIMEType)
 	}
 	content := runFilesystemScript(t, contentScript, root, "中文 file.txt", "1", "3")
 	if string(content) != "ell" {
@@ -50,7 +49,7 @@ func TestRemoteScriptsUseNulProtocolAndBoundedContent(t *testing.T) {
 	}
 	targetOutput := runFilesystemScript(t, uploadTargetScript, root, ".")
 	targetFields := strings.Split(string(targetOutput), "\x00")
-	if len(targetFields) != 3 || targetFields[0] != uploadTargetMarker || targetFields[1] != root {
+	if len(targetFields) != 3 || targetFields[0] != uploadTargetMarker || !samePath(targetFields[1], root) {
 		t.Fatalf("unexpected upload target: %#v", targetFields)
 	}
 	conflictOutput := runFilesystemScript(t, uploadConflictScript, root, ".", "missing.txt")
@@ -108,7 +107,7 @@ func framedDirectoryOutput(includeMIME bool, entries ...rawEntry) []byte {
 	for _, entry := range entries {
 		fields := []string{entry.Name, entry.Type, "-", "-", "0", "false", ""}
 		if entry.Size != nil {
-			fields[2] = string(rune('0' + *entry.Size))
+			fields[2] = strconv.FormatInt(*entry.Size, 10)
 		}
 		if includeMIME {
 			mimeType := entry.MIMEType
@@ -125,4 +124,14 @@ func framedDirectoryOutput(includeMIME bool, entries ...rawEntry) []byte {
 	output.WriteString(directoryEnd)
 	output.WriteByte(0)
 	return output.Bytes()
+}
+
+// samePath compares script output paths with the resolved fixture root:
+// macOS temp dirs live under a /private symlink the remote script canonicalizes.
+func samePath(left, right string) bool {
+	if left == right {
+		return true
+	}
+	resolved, err := filepath.EvalSymlinks(right)
+	return err == nil && left == resolved
 }

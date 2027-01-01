@@ -154,6 +154,8 @@ func consistencyToken(entry filesystem.Entry) string {
 	return size + "-" + modified + "-" + strconv.FormatUint(uint64(entry.Mode), 10)
 }
 
+// mimeTypeForEntry picks the MIME type exposed to clients. Priority is
+// extension, then the backend-detected type, then application/octet-stream.
 func mimeTypeForEntry(name, entryType string, detected ...string) string {
 	if entryType != "file" {
 		return "application/octet-stream"

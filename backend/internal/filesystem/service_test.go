@@ -1,9 +1,11 @@
 package filesystem
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +17,16 @@ type fakeExecutor struct {
 	summary ports.ConnectionInstanceView
 	run     func(ports.RemoteCommand) ([]byte, error)
 	calls   []ports.RemoteCommand
+	// content is served by OpenRemote for backend-sniffed reads, bounded by
+	// the range requested through the content script arguments.
+	content      []byte
+	openErr      error
+	contentCalls []contentCall
+}
+
+type contentCall struct {
+	start  int64
+	length int64
 }
 
 func (f *fakeExecutor) ConnectionInstance(_ string) (ports.ConnectionInstanceView, error) {
@@ -27,7 +39,27 @@ func (f *fakeExecutor) RunRemote(_ context.Context, _ string, command ports.Remo
 	return ports.RemoteResult{Output: output}, err
 }
 
-func (f *fakeExecutor) OpenRemote(_ context.Context, _ string, _ ports.RemoteCommand) (io.ReadCloser, error) {
+func (f *fakeExecutor) OpenRemote(_ context.Context, _ string, command ports.RemoteCommand) (io.ReadCloser, error) {
+	if command.Script == contentScript && len(command.Args) == 4 {
+		start, startErr := strconv.ParseInt(command.Args[2], 10, 64)
+		length, lengthErr := strconv.ParseInt(command.Args[3], 10, 64)
+		if startErr != nil || lengthErr != nil {
+			return nil, errors.New("invalid content range arguments")
+		}
+		f.contentCalls = append(f.contentCalls, contentCall{start: start, length: length})
+		if f.openErr != nil {
+			return nil, f.openErr
+		}
+		begin := start
+		if begin > int64(len(f.content)) {
+			begin = int64(len(f.content))
+		}
+		end := begin + length
+		if end > int64(len(f.content)) {
+			end = int64(len(f.content))
+		}
+		return io.NopCloser(bytes.NewReader(f.content[begin:end])), nil
+	}
 	return io.NopCloser(strings.NewReader("")), nil
 }
 

@@ -175,12 +175,6 @@ elif [ -d "$target" ]; then type=directory
 elif [ -f "$target" ]; then type=file
 fi
 mime_type=-
-if [ "$type" = file ] && command -v file >/dev/null 2>&1; then
-  mime_type=$(file -b --mime-type -- "$target" 2>/dev/null || true)
-  case "$mime_type" in
-    ''|*[!A-Za-z0-9./+_-]*) mime_type=-;;
-  esac
-fi
 metadata=$(stat -c '%s %Y %a' -- "$target" 2>/dev/null || stat -f '%z %m %Lp' "$target" 2>/dev/null || printf '%s' '- - -')
 set -- $metadata
 size=${1:--}; modified=${2:--}; mode=${3:--}

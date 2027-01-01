@@ -49,6 +49,9 @@ func TestMimeTypeForEntryPrefersExtensionThenDetectedType(t *testing.T) {
 		{name: "empty detection falls back to extension", filename: "notes.json", detected: "-", want: "application/json"},
 		{name: "unknown detection falls back to extension", filename: "notes.json", detected: "", want: "application/json"},
 		{name: "generic binary extension allows detected text", filename: "notes.bin", detected: "text/plain", want: "text/plain"},
+		{name: "no detection falls back to octet-stream", filename: "README", detected: "", want: "application/octet-stream"},
+		{name: "dash detection falls back to octet-stream", filename: "README", detected: "-", want: "application/octet-stream"},
+		{name: "inconclusive detection falls back to octet-stream", filename: "README", detected: "application/octet-stream", want: "application/octet-stream"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -59,6 +62,9 @@ func TestMimeTypeForEntryPrefersExtensionThenDetectedType(t *testing.T) {
 	}
 	if got := mimeTypeForEntry("notes.txt", "file", "text/plain\r\nX-Injected: true"); got != "text/plain; charset=utf-8" {
 		t.Fatalf("invalid detected MIME must fall back to extension, got %q", got)
+	}
+	if got := mimeTypeForEntry("README", "directory", "text/plain"); got != "application/octet-stream" {
+		t.Fatalf("non-file entries must stay application/octet-stream, got %q", got)
 	}
 }
 

@@ -46,4 +46,4 @@ per AGENTS.md; save a milestone memory note.
 
 ## Status
 
-- Increment 1: not started
+- Increment 1: complete (backend content sniffing, tests, local CI green)
