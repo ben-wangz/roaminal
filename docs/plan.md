@@ -1,7 +1,9 @@
 # Milestone M3 plan — live full-feature QA pass
 
-Status: increment 2 backend done (P1-1+P2-3 fixed); increment 3 frontend done (P3-5+P3-6 fixed); increment 4 backend done (P1-2 + P2-4 backend fixed; deployed serving open now migrates a bound legacy-schema database in place after verifying its installation identity).
-Next: P2-4 frontend, then reviewer re-test + sign-off.
+Status: increments 2-4 done and deployed (image test-20270102-5a2d835 = commit 5a2d835; the live
+legacy PVC migrated v2→v3 in place at serving startup). Re-test round 2 (2027-01-02): all six
+fixed findings PASS; one new P2 open (F1 pending tmux auth timeout) → sign-off pending.
+Next: increment 5 backend F1 fix, reviewer round-3 targeted re-test, then sign-off.
 Approved by ben.wangz 2027-01-01 ("让reviewer 真实测试全功能，发现问题就修复问题" + "记得使用定时任务推进").
 
 Increment 1 result (reviewer live test, 2027-01-02): PASSED features — auth incl. TOTP, UI/empty
@@ -22,6 +24,30 @@ accessible name polluted by injected xterm CSS text; transient heartbeat 401 dur
 refresh; remote-monitor probe on placeholder instance id during startup; CPU "N/A" on first
 cgroup-v2 mount; deleting a definition with a live instance neither warns nor disconnects.
 
+Re-test round 2 result (reviewer, 2027-01-02, image test-20270102-5a2d835 on the live PVC
+migrated v2→v3 at rollout): P1-1, P1-2 (preference write persists across reload on the migrated
+PVC), P2-3, P2-4a, P2-4b (full tmux flow), P3-5, P3-6 all PASS; spot-checks pass. New findings:
+F1 P2 — a pending tmux startup self-terminates ~20s into an unanswered SSH auth prompt
+(pendingReconnectGrace = 15s, backend/internal/terminal/pending.go:13): ssh is killed, the UI
+shows "tmux connection could not be started." and a retirement notice "…exit status 255"; any
+slow typist hits this. F2 P3 — after the last channel closes the transport is deliberately
+stopped and the next start re-authenticates (the tmux session itself persists): ruled by
+design; "reuse without re-auth" means concurrent channels only; deferred backlog gains a
+quick-re-open credential-reuse enhancement. Deferred backlog additions: F3 P3 host-key
+rotation is unrecoverable in-app and reported as a generic "terminated unexpectedly"; F4 P4
+definition footer count off-by-one; F5 P4 non-tmux definitions have no notification preference
+row; F6 P4 lifecycle-alerts list stays stale until Settings is visited; F7 P4 auth-window
+probe log noise (remote_transport_unavailable + 503 every ~5s; the notification gating itself
+is correct); F9 P4 pending tmux instances missing from the Connections drawer and no Detach
+card action (keyboard-only Ctrl-b d); F10 P4 orphan notification_preferences rows after a
+definition delete. Increment 5 (F1 fix) acceptance: an unanswered auth prompt held >60s keeps
+the pending startup alive with no retirement/transport-loss notice; completing auth after >20s
+connects normally; cancel/close during auth stays silent; regression tests cover pending
+survival beyond the grace window while authentication is active. Round 3 re-test scope: F1 on
+both paths (abandon + complete auth) plus P1-1/P2-3/P2-4 notice regression spot-check.
+Teardown note: the live instance still has TOTP 2FA enabled (registered during round 1);
+disable it during sign-off teardown.
+
 ## Goal
 
 roaminal-reviewer exercises every product feature against the live local deployment on real
@@ -33,7 +59,7 @@ Product scope after the browser/codex removal (2027-01-01): terminal connections
 ## Live test environment (verify before dispatching; rebuild if gone)
 
 - Deployment: helm release `roaminal`, namespace `default`, kubectl context `roaminal-k3s`,
-  image `127.0.0.1:30500/roaminal:test-20270101-d4eef05` = commit d4eef05 (all M1+M2 work).
+  image `127.0.0.1:30500/roaminal:test-20270102-5a2d835` = commit 5a2d835 (all M1+M2+M3-fix work).
 - UI URL (host-reachable): `http://127.0.0.1:30446` (Service NodePort 30446).
 - Login password (local test credential): `914c45119a83dee7d7bbb9f5`.
 - SSH target pod: service `qa-ssh.default.svc.cluster.local:22`, user `tester`,
