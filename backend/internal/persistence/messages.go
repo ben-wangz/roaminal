@@ -123,8 +123,10 @@ func validateMessageFile(file messageFile) error {
 }
 
 // ValidateMessageDraft enforces the message write contract for durable adapters.
+// TmuxSessionName is optional: plain SSH connection instances have no tmux
+// session, and their lifecycle notices still persist with an empty value.
 func ValidateMessageDraft(draft domain.MessageDraft) error {
-	if draft.MessageID == "" || draft.IdempotencyKey == "" || draft.FallbackLabel == "" || draft.TmuxSessionName == "" {
+	if draft.MessageID == "" || draft.IdempotencyKey == "" || draft.FallbackLabel == "" {
 		return errors.New("message identity is incomplete")
 	}
 	if draft.ConnectionLabel != "" && !domain.IsSafeConnectionLabel(draft.ConnectionLabel) {

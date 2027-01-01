@@ -16,14 +16,16 @@ import (
 )
 
 type lifecycleFixture struct {
-	manager  *Manager
-	service  *messages.Service
-	notifier *capturingNotifier
+	manager     *Manager
+	service     *messages.Service
+	notifier    *capturingNotifier
+	managerRoot string
 }
 
 func newLifecycleFixture(t *testing.T, meta domain.ConnectionInstanceMeta) *lifecycleFixture {
 	t.Helper()
-	store, err := persistence.New(t.TempDir())
+	root := t.TempDir()
+	store, err := persistence.New(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +38,7 @@ func newLifecycleFixture(t *testing.T, meta domain.ConnectionInstanceMeta) *life
 	if meta.ID != "" {
 		manager.sessions[meta.ID] = &Session{manager: manager, meta: meta, clients: make(map[*Client]struct{})}
 	}
-	return &lifecycleFixture{manager: manager, service: service, notifier: notifier}
+	return &lifecycleFixture{manager: manager, service: service, notifier: notifier, managerRoot: root}
 }
 
 func TestRetirementAppendsPersistentLifecycleMessage(t *testing.T) {

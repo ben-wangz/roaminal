@@ -27,6 +27,15 @@ type Transport struct {
 	// been reported to the terminal runtime, so repeated probes never emit
 	// duplicate transport-loss messages. It is guarded by the pool mutex.
 	LossReported bool
+	// ReadyAtStartup records that this transport's control master has
+	// completed a healthy probe (or was created attached to an existing
+	// master). Until the master is ready, a failing probe is a startup-phase
+	// observation rather than evidence of a lost transport: the interactive
+	// master still authenticating has not created its control socket yet and
+	// `ssh -O check` fails with "Control socket ... does not exist". Such a
+	// failure neither reports a loss nor latches LossReported. Guarded by the
+	// pool mutex.
+	ReadyAtStartup bool
 }
 
 func newTransportPool() *TransportPool {
@@ -42,4 +51,12 @@ func transportAcceptsReuse(transport *Transport) bool {
 // monitor channels until the owner and all derived instances have exited.
 func transportAcceptsAuxiliary(transport *Transport) bool {
 	return transport != nil && transport.Channels > 0
+}
+
+// newMasterTransport creates a transport for a freshly started control
+// master. The master authenticates interactively and publishes its control
+// socket only after authentication succeeds, so the transport starts in the
+// startup phase (ReadyAtStartup false) and a first healthy probe flips it.
+func newMasterTransport(alias, controlPath, sourceRevision, ownerID string) *Transport {
+	return &Transport{Alias: alias, ControlPath: controlPath, SourceRevision: sourceRevision, SourceState: "current", OwnerID: ownerID, Channels: 1}
 }

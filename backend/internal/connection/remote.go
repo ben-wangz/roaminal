@@ -50,7 +50,7 @@ func (m *Manager) createRemoteOwned(ctx context.Context, definitionID string, co
 		return Summary{}, err
 	}
 	controlPath := filepath.Join(transportDir, "ctl")
-	transport := &Transport{Alias: alias, ControlPath: controlPath, SourceRevision: resolved.SourceRevision, SourceState: "current", OwnerID: id, Channels: 1}
+	transport := newMasterTransport(alias, controlPath, resolved.SourceRevision, id)
 	aliasPtr := alias
 	now := m.clock.Now().UTC()
 	meta := domain.ConnectionInstanceMeta{ID: id, BackendRuntimeID: m.RuntimeID(), ConnectionDefinitionID: definitionID, Type: "ssh", Purpose: "interactive", SourceHostAlias: &aliasPtr, Lifecycle: "live", SourceState: "current", Cols: cols, Rows: rows, CreatedAt: now, UpdatedAt: now, AutomaticTitle: alias}

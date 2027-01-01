@@ -45,6 +45,9 @@ func (m *Manager) createReuseOwned(ctx context.Context, definitionID, alias stri
 	if !m.probeTransport(transport) {
 		return Summary{}, ErrTransportUnavailable
 	}
+	// The source master already answered a healthy probe; a derived channel
+	// attaches to a ready transport.
+	m.markTransportReady(transport)
 	if resolved.Option.Enabled {
 		return m.createReuseTmux(ctx, definitionID, alias, resolved, transport, cols, rows, sourceID, ownerID)
 	}

@@ -1,6 +1,6 @@
 # Milestone M3 plan — live full-feature QA pass
 
-Status: increments 2+3 dispatched (backend P1-1+P2-3; frontend P3-5+P3-6), awaiting results.
+Status: increment 2 backend done (P1-1+P2-3 fixed); increment 3 frontend (P3-5+P3-6) still pending.
 Next after those: backend P1-2 migration, then P2-4 (backend+frontend), then reviewer re-test + sign-off.
 Approved by ben.wangz 2027-01-01 ("让reviewer 真实测试全功能，发现问题就修复问题" + "记得使用定时任务推进").
 

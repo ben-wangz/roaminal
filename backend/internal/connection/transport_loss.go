@@ -29,6 +29,15 @@ func (m *Manager) reportTransportLoss(transport *Transport) {
 		m.transportPool.mu.Unlock()
 		return
 	}
+	// Startup phase: the control master has not yet answered a healthy probe,
+	// so the instance may still be authenticating interactively and the
+	// socket simply does not exist yet. A failing probe is not evidence of a
+	// lost transport; do not report it and do not latch LossReported, so a
+	// genuine loss after the master becomes ready is still detected.
+	if !transport.ReadyAtStartup {
+		m.transportPool.mu.Unlock()
+		return
+	}
 	var instanceIDs []string
 	for id, attached := range m.transportPool.instances {
 		if attached == transport {
@@ -52,6 +61,11 @@ func (m *Manager) reportTransportLoss(transport *Transport) {
 // attached to it. The pool attachment check inside reportTransportLoss is the
 // guard that keeps intentional cleanup silent: cleanup detaches instances or
 // drops the transport from the pool before removing the mux directory.
+//
+// A first successful probe marks the transport ready (its control master has
+// finished authenticating and published the socket). Probes before that are
+// startup-phase observations: they may fail while the master is still
+// authenticating, so they report no loss and leave LossReported unlatched.
 func (m *Manager) probeTransport(transport *Transport) bool {
 	if transport == nil {
 		return false
@@ -64,8 +78,20 @@ func (m *Manager) probeTransport(transport *Transport) bool {
 	cmd := exec.Command(m.sshPath, "-F", "none", "-S", transport.ControlPath, "-O", "check", "--", transport.Alias)
 	cmd.Env = processenv.Environment()
 	if cmd.Run() == nil {
+		m.markTransportReady(transport)
 		return true
 	}
 	m.reportTransportLoss(transport)
 	return false
+}
+
+// markTransportReady records the first healthy probe of a transport. A pool
+// mutex ensures the transition is observed consistently with reportTransportLoss.
+func (m *Manager) markTransportReady(transport *Transport) {
+	if m.transportPool == nil || transport == nil {
+		return
+	}
+	m.transportPool.mu.Lock()
+	transport.ReadyAtStartup = true
+	m.transportPool.mu.Unlock()
 }
