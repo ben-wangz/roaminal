@@ -8,36 +8,40 @@ import (
 	"time"
 )
 
-func loadFile(path string) (fileConfig, bool, error) {
+func loadFile(path string) (fileConfig, bool, []string, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return fileConfig{}, false, nil
+		return fileConfig{}, false, nil, nil
 	}
 	if err != nil {
-		return fileConfig{}, false, fmt.Errorf("read config: %w", err)
+		return fileConfig{}, false, nil, fmt.Errorf("read config: %w", err)
 	}
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return fileConfig{}, false, fmt.Errorf("parse config: %w", err)
+		return fileConfig{}, false, nil, fmt.Errorf("parse config: %w", err)
 	}
 	for key := range raw {
 		if !allowedFileKeys[key] && !removedFileKeys[key] {
-			return fileConfig{}, false, fmt.Errorf("unknown config field %q", key)
+			return fileConfig{}, false, nil, fmt.Errorf("unknown config field %q", key)
 		}
 	}
+	var removed []string
 	for key := range removedFileKeys {
+		if _, ok := raw[key]; ok {
+			removed = append(removed, key)
+		}
 		delete(raw, key)
 	}
 	known, err := json.Marshal(raw)
 	if err != nil {
-		return fileConfig{}, false, fmt.Errorf("parse config: %w", err)
+		return fileConfig{}, false, nil, fmt.Errorf("parse config: %w", err)
 	}
 	data = known
 	var values fileConfig
 	if err := json.Unmarshal(data, &values); err != nil {
-		return fileConfig{}, false, fmt.Errorf("decode config: %w", err)
+		return fileConfig{}, false, nil, fmt.Errorf("decode config: %w", err)
 	}
-	return values, true, nil
+	return values, true, removed, nil
 }
 
 func applyFile(c *Config, v fileConfig) error {

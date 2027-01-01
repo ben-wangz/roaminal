@@ -1,6 +1,6 @@
 # Milestone M1 — Terminal-native message producers
 
-Status line: APPROVED 2027-01-01 by ben.wangz; increments 1-2 done (instance retirement / SSH transport loss message producer; message center rendering, unread badge state, and per-connection notification preference row). Owned by the
+Status line: APPROVED 2027-01-01 by ben.wangz; increments 1-3 done (instance retirement / SSH transport loss message producer; message center rendering, unread badge state, and per-connection notification preference row; startup warning for tolerated-and-ignored removed config keys). Owned by the
 department heartbeat automation (roaminal-architect). Remove this file when the
 milestone is signed off (AGENTS.md: completed planning files are not retained).
 

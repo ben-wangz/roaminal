@@ -64,6 +64,9 @@ type Config struct {
 	FilesystemImagePreviewMaxFrames            int
 	FilesystemImagePreviewMaxAnimatedPixels    uint64
 	FilesystemImagePreviewConversionTimeout    time.Duration
+	// RemovedConfigKeys lists tolerated-and-ignored keys found in the
+	// effective configuration, in stable order.
+	RemovedConfigKeys []string
 }
 
 type fileConfig struct {

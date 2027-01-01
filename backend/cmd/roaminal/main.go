@@ -63,6 +63,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	logRemovedConfigKeys(cfg)
 	if err := run(ctx, cfg); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -227,3 +228,11 @@ func resolveWorkerPath(configured string) string {
 	return ""
 }
 func mustWD() string { path, _ := os.Getwd(); return path }
+
+// logRemovedConfigKeys emits one warning line at startup when the effective
+// configuration still carries keys for features that were removed.
+func logRemovedConfigKeys(cfg config.Config) {
+	if warning := config.RemovedConfigKeysWarning(cfg.RemovedConfigKeys); warning != "" {
+		log.Println(warning)
+	}
+}

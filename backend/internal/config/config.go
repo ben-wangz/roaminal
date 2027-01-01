@@ -48,16 +48,25 @@ func Load(args []string) (Config, error) {
 	}
 	c.StateDir = filepath.Join(home, ".roaminal")
 	c.FrontendDir = filepath.Join("..", "frontend", "dist")
+	removedKeys := map[string]bool{}
 	for _, path := range []string{filepath.Join(home, ".roaminal", "config.json"), filepath.Join(mustGetwd(), "config.json")} {
-		values, exists, err := loadFile(path)
+		values, exists, removed, err := loadFile(path)
 		if err != nil {
 			return Config{}, err
 		}
 		if exists {
 			passwordProvided = passwordProvided || values.Password != nil
+			for _, key := range removed {
+				removedKeys[key] = true
+			}
 			if err := applyFile(&c, values); err != nil {
 				return Config{}, fmt.Errorf("%s: %w", path, err)
 			}
+		}
+	}
+	for _, key := range removedFileKeyOrder {
+		if removedKeys[key] {
+			c.RemovedConfigKeys = append(c.RemovedConfigKeys, key)
 		}
 	}
 	if err := applyArgs(&c, args); err != nil {
